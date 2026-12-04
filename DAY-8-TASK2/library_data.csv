@@ -1,0 +1,10 @@
+transaction_id,book_id,book_name,category,member_id,issue_date,due_date,return_date,status
+1,B101,Python Basics,Technology,M001,2026-01-05,2026-01-19,2026-01-17,Returned
+2,B102,Data Science Handbook,Technology,M002,2026-01-08,2026-01-22,2026-01-25,Returned
+3,B103,The Alchemist,Fiction,M003,2026-01-12,2026-01-26,2026-01-24,Returned
+4,B104,Atomic Habits,Self Help,M004,2026-01-15,2026-01-29,,Borrowed
+5,B105,Introduction to AI,Technology,M005,2026-02-02,2026-02-16,2026-02-14,Returned
+6,B106,Rich Dad Poor Dad,Finance,M006,2026-02-05,2026-02-19,2026-02-22,Returned
+7,B107,Harry Potter,Fiction,M007,2026-02-10,2026-02-24,,Borrowed
+8,B108,Deep Work,Self Help,M008,2026-02-14,2026-02-28,2026-02-27,Returned
+9,B109,Machine Learning,Technology,M009,2026-03-03,2026-03-17,2026-03-15,Returned
