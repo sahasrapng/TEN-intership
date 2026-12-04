@@ -1,27 +1,42 @@
-name: Run Day 8 and Task 2 Tests
+name: Run Day 8, Task 2 and Day 9 Tests
+
 on:
   push:
     branches: [main]
   pull_request:
     branches: [main]
+
 jobs:
   test:
     runs-on: ubuntu-latest
+
     steps:
       - name: Get repository files
         uses: actions/checkout@v4
+
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - name: Install dependencies
-        run: |
-          pip install -r DAY-8/requirements.txt
-          pip install -r DAY-8-TASK2/requirements.txt
+
+      - name: Install Day 8 dependencies
+        run: pip install -r DAY-8/requirements.txt
+
+      - name: Install Task 2 dependencies
+        run: pip install -r DAY-8-TASK2/requirements.txt
+
+      - name: Install Day 9 dependencies
+        run: pip install -r DAY-9/requirements.txt
+
       - name: Run Day 8 tests
-        run: |
-          pytest DAY-8/test_clustering.py -v
+        run: pytest DAY-8/test_clustering.py -v
+
       - name: Run Task 2 tests
         run: |
           cd DAY-8-TASK2
           pytest test_analysis.py -v
+
+      - name: Run Day 9 tests
+        run: |
+          cd DAY-9
+          pytest -v
