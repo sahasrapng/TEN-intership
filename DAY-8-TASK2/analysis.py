@@ -1,3 +1,4 @@
+
 import pandas as pd
 from pathlib import Path
 # Load library borrowing dataset
@@ -5,7 +6,7 @@ def load_data():
     file_path = Path(__file__).parent / "library_data.csv"
     if not file_path.exists():
         raise FileNotFoundError("Library dataset not found!")
-   df = pd.read_csv(file_path)
+    df = pd.read_csv(file_path)
     required_columns = [
         "transaction_id",
         "book_id",
@@ -53,6 +54,7 @@ def monthly_borrowing(df):
         .reset_index(name="borrowings")
     )
     result["month"] = result["issue_date"].astype(str)
+
     return result[["month", "borrowings"]]
 # Most borrowed books
 def popular_books(df):
