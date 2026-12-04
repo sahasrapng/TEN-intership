@@ -1,4 +1,5 @@
-name: Run Day 8 Tests
+
+name: Run Day 8 and Task 2 Tests
 
 on:
   push:
@@ -22,7 +23,13 @@ jobs:
       - name: Install dependencies
         run: |
           pip install -r DAY-8/requirements.txt
+          pip install -r DAY-8-TASK2/requirements.txt
 
-      - name: Run tests
+      - name: Run Day 8 tests
         run: |
           pytest DAY-8/test_clustering.py -v
+
+      - name: Run Task 2 tests
+        run: |
+          cd DAY-8-TASK2
+          pytest test_analysis.py -v
