@@ -1,0 +1,10 @@
+appointment_id,patient_id,doctor_id,doctor_name,specialization,appointment_date,appointment_time,status,age,previous_visits
+A001,P001,D01,Dr. Meera,Cardiology,2026-12-01,09:00,Completed,45,3
+A002,P002,D02,Dr. Arjun,Dermatology,2026-12-01,09:30,Completed,29,1
+A003,P003,D01,Dr. Meera,Cardiology,2026-12-01,10:00,No-show,52,0
+A004,P004,D03,Dr. Ravi,Neurology,2026-12-02,09:00,Booked,34,2
+A005,P005,D02,Dr. Arjun,Dermatology,2026-12-02,10:00,Cancelled,26,1
+A006,P006,D03,Dr. Ravi,Neurology,2026-12-02,10:30,Completed,61,5
+A007,P007,D01,Dr. Meera,Cardiology,2026-12-03,11:00,No-show,40,2
+A008,P008,D02,Dr. Arjun,Dermatology,2026-12-03,11:30,Booked,31,0
+A009,P009,D03,Dr. Ravi,Neurology,2026-12-03,12:00,Completed,48,4
