@@ -1,0 +1,6 @@
+{
+    "timeout": 15,
+    "max_retries": 3,
+    "user_agent": "HospitalAppointmentScraper/1.0",
+    "output_file": "hospital_data.csv"
+}
