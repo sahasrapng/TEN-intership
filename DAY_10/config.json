@@ -1,0 +1,7 @@
+{
+    "input_file": "dirty_hospital_data.csv",
+    "output_file": "clean_hospital_data.csv",
+    "fill_method": "ffill",
+    "duplicate_strategy": "keep_first",
+    "benchmark_iterations": 100
+}
