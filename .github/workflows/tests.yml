@@ -49,4 +49,5 @@ jobs:
         run: |
           cd DAY-10
           PYTHONPATH=. pytest tests/ -v
+          - name: Install Day 10 dependencies
 
