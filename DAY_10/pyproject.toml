@@ -1,0 +1,20 @@
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "hospital-data-cleaner"
+version = "1.0.0"
+description = "Hospital appointment data cleaning and statistical analysis"
+requires-python = ">=3.9"
+dependencies = [
+    "pandas",
+    "numpy"
+]
+
+[project.scripts]
+hospital-cleaner = "data_cleaner:main"
+
+[tool.setuptools]
+py-modules = ["data_cleaner"]
