@@ -1,0 +1,58 @@
+
+# Hospital Appointment Booking – Day 10
+
+## Project Overview
+A hospital appointment data cleaning and statistical analysis system built using Python.
+
+## Objectives
+- Examine dirty hospital datasets.
+- Identify missing and invalid values.
+- Remove duplicate appointment records.
+- Apply forward fill and backward fill.
+- Calculate standard deviation before and after cleaning.
+- Build a production-ready Python application.
+
+## Technologies Used
+- Python
+- Pandas
+- NumPy
+- Pytest
+
+## Project Features
+- Dataset examination
+- Missing-value handling
+- Duplicate detection
+- Data validation
+- Standard deviation analysis
+- Automated testing
+- Execution-time benchmarking
+- External configuration
+
+## Installation
+
+    pip install -r requirements.txt
+
+## Run the Application
+
+    python run.py
+
+## Run Automated Tests
+
+    pytest tests/ -v
+
+## Run Benchmark
+
+    python benchmark.py
+
+## Configuration
+Application settings are maintained in config.json.
+
+## Design Decisions
+Refer to DESIGN_NOTES.md.
+
+## Performance
+Execution time is measured using benchmark.py.
+
+## Testing
+Automated tests cover data cleaning, duplicate removal,
+missing values, invalid methods and error handling.
