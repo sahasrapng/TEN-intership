@@ -1,5 +1,5 @@
 
-name: Run Day 8, Task 2 and Day 9 Tests
+name: Run All Project Tests
 
 on:
   push:
@@ -20,34 +20,42 @@ jobs:
         with:
           python-version: '3.11'
 
+      # DAY 8
       - name: Install Day 8 dependencies
         run: pip install -r DAY-8/requirements.txt
 
-      - name: Install Task 2 dependencies
-        run: pip install -r DAY-8-TASK2/requirements.txt
-
-      - name: Install Day 9 dependencies
-        run: pip install -r DAY-9-1/requirements.txt
-
       - name: Run Day 8 tests
         run: pytest DAY-8/test_clustering.py -v
+
+      # DAY 8 TASK 2
+      - name: Install Task 2 dependencies
+        run: pip install -r DAY-8-TASK2/requirements.txt
 
       - name: Run Task 2 tests
         run: |
           cd DAY-8-TASK2
           pytest test_analysis.py -v
 
+      # DAY 9
+      - name: Install Day 9 dependencies
+        run: pip install -r DAY-9-1/requirements.txt
+
       - name: Run Day 9 tests
         run: |
           cd DAY-9-1
           PYTHONPATH=. pytest tests/ -v
-          
+
+      # DAY 10
+      - name: Check Day 10 files
+        run: |
+          pwd
+          ls -la
+          ls -la DAY-10
+
       - name: Install Day 10 dependencies
-        run: pip install -r DAY-10/requirements.txt
+        working-directory: DAY-10
+        run: pip install -r requirements.txt
 
       - name: Run Day 10 tests
-        run: |
-          cd DAY-10
-          PYTHONPATH=. pytest tests/ -v
-          - name: Install Day 10 dependencies
-
+        working-directory: DAY-10
+        run: PYTHONPATH=. pytest tests/ -v
