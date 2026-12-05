@@ -1,0 +1,11 @@
+appointment_id,doctor,department,appointment_date,patients,waiting_time
+101,Dr. Ananya,Cardiology,2026-12-01,20,15
+102,Dr. Rahul,Neurology,2026-12-01,,20
+103,Dr. Meera,Dermatology,2026-12-02,25,
+104,Dr. Ananya,Cardiology,2026-12-02,,18
+105,Dr. Rahul,Neurology,2026-12-03,30,
+106,Dr. Meera,Dermatology,2026-12-03,35,25
+107,Dr. Ananya,Cardiology,2026-12-04,20,15
+107,Dr. Ananya,Cardiology,2026-12-04,20,15
+108,Dr. Rahul,Neurology,2026-12-04,invalid,30
+109,Dr. Meera,Dermatology,2026-12-05,40,unknown
