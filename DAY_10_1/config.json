@@ -1,0 +1,9 @@
+
+{
+    "database_file": "hospital.db",
+    "patients_count": 1000000,
+    "doctors_count": 10000,
+    "appointments_count": 2000000,
+    "benchmark_iterations": 5,
+    "random_seed": 42
+}
