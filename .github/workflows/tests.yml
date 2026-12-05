@@ -32,30 +32,25 @@ jobs:
         run: pip install -r DAY-8-TASK2/requirements.txt
 
       - name: Run Task 2 tests
-        run: |
-          cd DAY-8-TASK2
-          pytest test_analysis.py -v
+        working-directory: DAY-8-TASK2
+        run: pytest test_analysis.py -v
 
       # DAY 9
       - name: Install Day 9 dependencies
         run: pip install -r DAY-9-1/requirements.txt
 
       - name: Run Day 9 tests
-        run: |
-          cd DAY-9-1
-          PYTHONPATH=. pytest tests/ -v
+        working-directory: DAY-9-1
+        run: PYTHONPATH=. pytest tests/ -v
 
       # DAY 10
       - name: Check Day 10 files
-        run: |
-          pwd
-          ls -la
-          ls -la DAY-10
+        run: ls -la DAY_10
 
       - name: Install Day 10 dependencies
-        working-directory: DAY-10
+        working-directory: DAY_10
         run: pip install -r requirements.txt
 
       - name: Run Day 10 tests
-        working-directory: DAY-10
+        working-directory: DAY_10
         run: PYTHONPATH=. pytest tests/ -v
