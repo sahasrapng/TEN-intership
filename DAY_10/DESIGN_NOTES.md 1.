@@ -1,0 +1,52 @@
+
+# Design Notes – Day 10
+
+## 1. Project Goal
+Clean dirty hospital appointment data and analyse
+how missing values affect statistical results.
+
+## 2. Dataset Problems
+- Missing patient counts.
+- Missing waiting times.
+- Invalid numerical values such as "invalid".
+- Duplicate appointment records.
+- Inconsistent data quality.
+
+## 3. Data Cleaning Decisions
+- Pandas is used for data processing.
+- Invalid numerical values are converted to NaN.
+- Duplicate appointment IDs are removed.
+- Dates are converted into datetime format.
+- Missing values are handled using forward fill
+  and backward fill.
+
+## 4. Filling Strategy
+Values are filled within the same doctor's records
+to avoid mixing data between different doctors.
+
+Forward fill uses the previous available value.
+Backward fill uses the next available value.
+
+## 5. Statistical Analysis
+Standard deviation is calculated before and after
+cleaning to measure changes in data variation.
+
+## 6. Error Handling
+- Missing input files raise FileNotFoundError.
+- Empty datasets raise ValueError.
+- Missing required columns raise ValueError.
+- Unsupported filling methods raise ValueError.
+
+## 7. Testing
+Automated tests cover filling strategies,
+duplicate removal, invalid methods, missing columns,
+and empty or missing files.
+
+## 8. Production Plan
+The application will be packaged so users can
+run the hospital data cleaner with one command.
+
+## 9. Limitations
+Forward and backward filling assume nearby records
+are suitable substitutes. Filled values are estimates,
+not confirmed hospital records.
