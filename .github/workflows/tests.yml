@@ -41,3 +41,12 @@ jobs:
         run: |
           cd DAY-9-1
           PYTHONPATH=. pytest tests/ -v
+          
+      - name: Install Day 10 dependencies
+        run: pip install -r DAY-10/requirements.txt
+
+      - name: Run Day 10 tests
+        run: |
+          cd DAY-10
+          PYTHONPATH=. pytest tests/ -v
+
