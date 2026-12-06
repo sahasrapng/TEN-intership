@@ -21,14 +21,14 @@ jobs:
           python-version: '3.11'
 
       - name: Install dependencies
-        run: pip install -r DAY-10-1/requirements.txt
+        run: pip install -r DAY_10_1/requirements.txt
 
       - name: Run automated tests
-        working-directory: DAY-10-1
+        working-directory: DAY_10_1
         run: pytest test_queries.py -v
 
       - name: Generate hospital database
-        run: python DAY-10-1/generate_data.py
+        run: python DAY_10_1/generate_data.py
 
       - name: Execute SQL joins
-        run: python DAY-10-1/run_queries.py
+        run: python DAY_10_1/run_queries.py
