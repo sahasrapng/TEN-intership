@@ -1,0 +1,12 @@
+
+{
+    "dataset_size": 1000,
+    "random_seed": 42,
+    "significance_level": 0.05,
+    "output_folder": "results",
+    "groups": [
+        "Cardiology",
+        "Neurology",
+        "Dermatology"
+    ]
+}
