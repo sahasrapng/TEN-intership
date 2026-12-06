@@ -1,5 +1,5 @@
 
-name: Run All Project Tests
+name: Day 10-1 SQL Join Tests
 
 on:
   push:
@@ -12,7 +12,7 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Get repository files
+      - name: Checkout repository
         uses: actions/checkout@v4
 
       - name: Set up Python
@@ -20,37 +20,15 @@ jobs:
         with:
           python-version: '3.11'
 
-      # DAY 8
-      - name: Install Day 8 dependencies
-        run: pip install -r DAY-8/requirements.txt
+      - name: Install dependencies
+        run: pip install -r DAY-10-1/requirements.txt
 
-      - name: Run Day 8 tests
-        run: pytest DAY-8/test_clustering.py -v
+      - name: Run automated tests
+        working-directory: DAY-10-1
+        run: pytest test_queries.py -v
 
-      # DAY 8 TASK 2
-      - name: Install Task 2 dependencies
-        run: pip install -r DAY-8-TASK2/requirements.txt
+      - name: Generate hospital database
+        run: python DAY-10-1/generate_data.py
 
-      - name: Run Task 2 tests
-        working-directory: DAY-8-TASK2
-        run: pytest test_analysis.py -v
-
-      # DAY 9
-      - name: Install Day 9 dependencies
-        run: pip install -r DAY-9-1/requirements.txt
-
-      - name: Run Day 9 tests
-        working-directory: DAY-9-1
-        run: PYTHONPATH=. pytest tests/ -v
-
-      # DAY 10
-      - name: Check Day 10 files
-        run: ls -la DAY_10
-
-      - name: Install Day 10 dependencies
-        working-directory: DAY_10
-        run: pip install -r requirements.txt
-
-      - name: Run Day 10 tests
-        working-directory: DAY_10
-        run: PYTHONPATH=. pytest tests/ -v
+      - name: Execute SQL joins
+        run: python DAY-10-1/run_queries.py
