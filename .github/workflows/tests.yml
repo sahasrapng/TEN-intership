@@ -1,5 +1,5 @@
 
-name: Day 10-1 SQL Join Tests
+name: Day 11 - Hospital Data Analysis and Security
 
 on:
   push:
@@ -8,7 +8,7 @@ on:
     branches: [main]
 
 jobs:
-  test:
+  analysis-and-security:
     runs-on: ubuntu-latest
 
     steps:
@@ -21,14 +21,17 @@ jobs:
           python-version: '3.11'
 
       - name: Install dependencies
-        run: pip install -r DAY_10_1/requirements.txt
+        run: pip install -r DAY_11/requirements.txt
 
       - name: Run automated tests
-        working-directory: DAY_10_1
-        run: pytest test_queries.py -v
+        working-directory: DAY_11
+        run: pytest test_analysis.py -v
 
-      - name: Generate hospital database
-        run: python DAY_10_1/generate_data.py
+      - name: Run complete project
+        run: python DAY_11/main.py
 
-      - name: Execute SQL joins
-        run: python DAY_10_1/run_queries.py
+      - name: Upload generated graphs and dataset
+        uses: actions/upload-artifact@v4
+        with:
+          name: day-11-analysis-results
+          path: DAY_11/results/
