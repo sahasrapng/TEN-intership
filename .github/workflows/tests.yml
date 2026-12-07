@@ -1,14 +1,18 @@
 
-name: Day 11 - Hospital Data Analysis and Security
+name: Day 11.1 Hospital Appointment ML
 
 on:
   push:
-    branches: [main]
+    paths:
+      - "DAY_11_1/**"
+      - ".github/workflows/day-11-1.yml"
   pull_request:
-    branches: [main]
+    paths:
+      - "DAY_11_1/**"
+      - ".github/workflows/day-11-1.yml"
 
 jobs:
-  analysis-and-security:
+  test-and-run:
     runs-on: ubuntu-latest
 
     steps:
@@ -18,20 +22,25 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
-          python-version: '3.11'
+          python-version: "3.11"
 
       - name: Install dependencies
-        run: pip install -r DAY_11/requirements.txt
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r DAY_11_1/requirements.txt
 
       - name: Run automated tests
-        working-directory: DAY_11
-        run: pytest test_analysis.py -v
+        working-directory: DAY_11_1
+        run: pytest -v
 
       - name: Run complete project
-        run: python DAY_11/main.py
+        working-directory: DAY_11_1
+        run: python main.py
 
-      - name: Upload generated graphs and dataset
+      - name: Upload project results
+        if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: day-11-analysis-results
-          path: DAY_11/results/
+          name: day-11-1-results
+          path: DAY_11_1/results/
+          if-no-files-found: ignore
