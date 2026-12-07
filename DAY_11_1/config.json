@@ -1,0 +1,8 @@
+{
+    "dataset_size": 2000,
+    "random_seed": 42,
+    "test_size": 0.2,
+    "output_folder": "results",
+    "target_column": "patient_satisfaction",
+    "date_start": "2025-01-01"
+}
