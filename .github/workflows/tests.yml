@@ -1,15 +1,15 @@
 
-name: Day 11.1 Hospital Appointment ML
+name: Day 12 Hospital Segmentation
 
 on:
   push:
     paths:
-      - "DAY_11_1/**"
-      - ".github/workflows/day-11-1.yml"
+      - "DAY_12/**"
+      - ".github/workflows/day-12.yml"
   pull_request:
     paths:
-      - "DAY_11_1/**"
-      - ".github/workflows/day-11-1.yml"
+      - "DAY_12/**"
+      - ".github/workflows/day-12.yml"
 
 jobs:
   test-and-run:
@@ -27,20 +27,20 @@ jobs:
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -r DAY_11_1/requirements.txt
+          pip install -r DAY_12/requirements.txt
 
-      - name: Run automated tests
-        working-directory: DAY_11_1
+      - name: Run tests
+        working-directory: DAY_12
         run: pytest -v
 
-      - name: Run complete project
-        working-directory: DAY_11_1
+      - name: Run project
+        working-directory: DAY_12
         run: python main.py
 
-      - name: Upload project results
+      - name: Upload results
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: day-11-1-results
-          path: DAY_11_1/results/
+          name: day-12-results
+          path: DAY_12/results/
           if-no-files-found: ignore
