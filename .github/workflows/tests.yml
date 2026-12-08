@@ -1,18 +1,14 @@
 
-name: Day 12 Hospital Segmentation
+name: Hospital Dashboard Tests
 
 on:
   push:
-    paths:
-      - "DAY_12/**"
-      - ".github/workflows/day-12.yml"
+    branches: [main]
   pull_request:
-    paths:
-      - "DAY_12/**"
-      - ".github/workflows/day-12.yml"
+    branches: [main]
 
 jobs:
-  test-and-run:
+  test:
     runs-on: ubuntu-latest
 
     steps:
@@ -27,20 +23,13 @@ jobs:
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -r DAY_12/requirements.txt
+          pip install -r DAY_12_1/requirements.txt
+
+      - name: Generate test dataset
+        run: |
+          python DAY_12_1/data_generator.py
 
       - name: Run tests
-        working-directory: DAY_12
-        run: pytest -v
-
-      - name: Run project
-        working-directory: DAY_12
-        run: python main.py
-
-      - name: Upload results
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: day-12-results
-          path: DAY_12/results/
-          if-no-files-found: ignore
+        working-directory: DAY_12_1
+        run: |
+          python -m pytest tests/ -v
