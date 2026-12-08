@@ -1,0 +1,9 @@
+{
+    "record_count": 5000,
+    "random_seed": 42,
+    "cluster_count": 3,
+    "input_file": "data/products.csv",
+    "output_file": "data/processed_catalogue.csv",
+    "report_file": "reports/summary.json",
+    "performance_file": "reports/performance.json"
+}
