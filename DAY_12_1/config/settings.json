@@ -1,0 +1,8 @@
+{
+    "app_title": "Hospital Sales Analytics Dashboard",
+    "currency": "INR",
+    "default_chart": "Monthly Revenue",
+    "date_column": "date",
+    "revenue_column": "revenue",
+    "department_column": "department"
+}
