@@ -2,6 +2,7 @@ import json
 import time
 from pathlib import Path
 import pandas as pd
+import requests
 from config import load_settings, validate_settings, BASE_DIR
 from scraper import scrape_urls
 
