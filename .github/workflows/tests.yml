@@ -1,11 +1,11 @@
 
-name: Hospital Dashboard Tests
+name: E-commerce Scraper Tests
 
 on:
   push:
-    branches: [main]
+    branches: [main, master]
   pull_request:
-    branches: [main]
+    branches: [main, master]
 
 jobs:
   test:
@@ -15,21 +15,16 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up Python
+      - name: Setup Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
 
       - name: Install dependencies
         run: |
-          python -m pip install --upgrade pip
-          pip install -r DAY_12_1/requirements.txt
-
-      - name: Generate test dataset
-        run: |
-          python DAY_12_1/data_generator.py
+          pip install -r DAY_13_2/requirements.txt
 
       - name: Run tests
-        working-directory: DAY_12_1
+        working-directory: DAY_13_2
         run: |
           python -m pytest tests/ -v
