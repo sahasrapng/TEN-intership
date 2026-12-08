@@ -1,0 +1,9 @@
+{
+    "target_urls": [],
+    "max_records": 5000,
+    "timeout": 15,
+    "request_delay": 1,
+    "user_agent": "EcommerceCatalogueResearchBot/1.0",
+    "output_file": "data/scraped_products.csv",
+    "performance_file": "reports/performance.json"
+}
