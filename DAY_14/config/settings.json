@@ -1,0 +1,8 @@
+{
+    "input_file": "data/dirty_products.csv",
+    "output_file": "data/cleaned_products.csv",
+    "report_file": "reports/performance.json",
+    "max_records": 10000,
+    "fill_method": "ffill_bfill",
+    "random_seed": 42
+}
