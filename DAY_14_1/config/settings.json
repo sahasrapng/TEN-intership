@@ -1,0 +1,7 @@
+{
+    "database_file": "data/ecommerce.db",
+    "report_file": "reports/performance.json",
+    "record_count": 10000,
+    "batch_size": 1000,
+    "random_seed": 42
+}
