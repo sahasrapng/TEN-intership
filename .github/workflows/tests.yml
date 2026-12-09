@@ -1,5 +1,4 @@
-
-name: E-commerce Scraper Tests
+name: Day 14 Data Cleaning Tests
 
 on:
   push:
@@ -22,9 +21,9 @@ jobs:
 
       - name: Install dependencies
         run: |
-          pip install -r DAY_13_1/requirements.txt
+          pip install -r DAY_14/requirements.txt
 
       - name: Run tests
-        working-directory: DAY_13_1
+        working-directory: DAY_14
         run: |
           python -m pytest tests/ -v
