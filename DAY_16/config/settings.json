@@ -1,0 +1,10 @@
+{
+    "record_count": 20000,
+    "random_seed": 42,
+    "min_clusters": 2,
+    "max_clusters": 6,
+    "silhouette_sample_size": 3000,
+    "data_directory": "data",
+    "report_directory": "reports",
+    "plot_directory": "plots"
+}
