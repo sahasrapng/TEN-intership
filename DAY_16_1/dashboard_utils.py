@@ -80,19 +80,19 @@ def validate_sales_data(df):
     if (result["revenue"] < 0).any():
         raise ValueError("Revenue cannot be negative.")
 
-    expected_revenue = (
-        result["quantity"]
-        * result["unit_price"]
-        * (1 - result["discount"])
-    )
+   expected_revenue = (
+    result["quantity"]
+    * result["unit_price"]
+    * (1 - result["discount"])
+).round(2)
 
-    if not np.allclose(
-        result["revenue"],
-        expected_revenue,
-        rtol=1e-4,
-        atol=0.02
-    ):
-        raise ValueError("Revenue does not match transaction values.")
+if not np.allclose(
+    result["revenue"],
+    expected_revenue,
+    rtol=0,
+    atol=0.01
+):
+    raise ValueError("Revenue does not match transaction values.")
 
     return result
 
