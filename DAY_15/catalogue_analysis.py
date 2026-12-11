@@ -40,10 +40,10 @@ def validate_data(df):
         if not pd.api.types.is_numeric_dtype(df[column]):
             raise ValueError(f"{column} must be numeric")
 
-        if not pd.api.types.isfinite(
-            df[column].to_numpy(dtype=float)
-        ).all():
-            raise ValueError(f"{column} contains non-finite values")
+      if not np.isfinite(
+    df[column].to_numpy(dtype=float)
+).all():
+    raise ValueError(f"{column} contains non-finite values")
 
     if (df["price"] <= 0).any():
         raise ValueError("Prices must be positive")
