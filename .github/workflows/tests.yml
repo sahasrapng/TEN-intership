@@ -1,5 +1,5 @@
 
-name: E-commerce Level 15 Feature Engineering
+name: E-commerce Level 16 Customer Clustering
 
 on:
   push:
@@ -21,25 +21,27 @@ jobs:
           python-version: "3.11"
 
       - name: Install dependencies
-        run: pip install -r DAY_15_1/requirements.txt
+        run: python -m pip install -r DAY_16/requirements.txt
 
       - name: Run automated tests
-        working-directory: DAY_15_1
+        working-directory: DAY_16
         run: python -m pytest tests/ -v
 
-      - name: Run feature engineering project
-        working-directory: DAY_15_1
+      - name: Run customer segmentation
+        working-directory: DAY_16
         run: python run.py
 
-      - name: Display generated outputs
+      - name: Show generated outputs
         run: |
-          ls -lh DAY_15_1/data/
-          ls -lh DAY_15_1/reports/
+          ls -lh DAY_16/data/
+          ls -lh DAY_16/reports/
+          ls -lh DAY_16/plots/
 
       - name: Upload project results
         uses: actions/upload-artifact@v4
         with:
-          name: E-commerce-Level-15-Results
+          name: E-commerce-Level-16-Results
           path: |
-            DAY_15_1/data/products_engineered.csv
-            DAY_15_1/reports/model_report.json
+            DAY_16/data/customer_segments.csv
+            DAY_16/reports/clustering_report.json
+            DAY_16/plots/*.png
