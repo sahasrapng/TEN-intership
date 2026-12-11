@@ -1,10 +1,10 @@
-name: Day 14 Data Cleaning Tests
+name: E-commerce Level 15 Tests
 
 on:
   push:
-    branches: [main, master]
+    branches: [main]
   pull_request:
-    branches: [main, master]
+    branches: [main]
 
 jobs:
   test:
@@ -14,16 +14,22 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Python
+      - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
 
       - name: Install dependencies
         run: |
-          pip install -r DAY_14/requirements.txt
+          python -m pip install --upgrade pip
+          pip install -r DAY_15/requirements.txt
 
       - name: Run tests
-        working-directory: DAY_14
+        working-directory: DAY_15
         run: |
           python -m pytest tests/ -v
+
+      - name: Run production analysis
+        working-directory: DAY_15
+        run: |
+          python run.py
