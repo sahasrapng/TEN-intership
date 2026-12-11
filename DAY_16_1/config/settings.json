@@ -1,0 +1,9 @@
+{
+    "record_count": 20000,
+    "random_seed": 42,
+    "start_date": "2023-01-01",
+    "end_date": "2025-12-31",
+    "data_directory": "data",
+    "report_directory": "reports",
+    "currency_symbol": "₹"
+}
