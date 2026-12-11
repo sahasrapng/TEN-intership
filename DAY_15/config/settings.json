@@ -1,0 +1,11 @@
+{
+    "record_count": 15000,
+    "random_seed": 42,
+    "significance_level": 0.05,
+    "output_directory": "reports",
+    "data_directory": "data",
+    "price_column": "price",
+    "rating_column": "rating",
+    "sales_column": "sales",
+    "category_column": "category"
+}
