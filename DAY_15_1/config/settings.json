@@ -1,0 +1,7 @@
+{
+    "record_count": 15000,
+    "random_seed": 42,
+    "test_size": 0.2,
+    "data_directory": "data",
+    "report_directory": "reports"
+}
