@@ -60,8 +60,11 @@ def generate_sales(count=20000, seed=42,
         base_prices[item] for item in product
     ], dtype=float)
     unit_price *= rng.uniform(0.85, 1.15, count)
-    discount = rng.uniform(0, 0.30, count)
-    revenue = quantity * unit_price * (1 - discount)
+unit_price = unit_price.round(2)
+discount = rng.uniform(0, 0.30, count)
+revenue = (
+    quantity * unit_price * (1 - discount)
+).round(2)
     return pd.DataFrame({
         "transaction_id": np.arange(1, count + 1),
         "transaction_date": transaction_dates,
