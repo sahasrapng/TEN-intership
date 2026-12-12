@@ -1,0 +1,15 @@
+{
+    "target_urls": [
+        "https://www.w3schools.com/html/html_tables.asp"
+    ],
+    "allowed_hosts": [
+        "www.w3schools.com"
+    ],
+    "max_records": 25000,
+    "request_timeout": 15,
+    "max_response_bytes": 5000000,
+    "output_file": "data/scraped_deliveries.csv",
+    "report_file": "data/performance_report.json",
+    "random_seed": 42,
+    "cluster_count": 3
+}
