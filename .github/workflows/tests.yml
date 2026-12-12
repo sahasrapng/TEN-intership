@@ -1,5 +1,5 @@
 
-name: E-commerce Level 16 Streamlit Dashboard
+name: Food Delivery Tracker - Day 17
 
 on:
   push:
@@ -8,8 +8,12 @@ on:
     branches: [main]
 
 jobs:
-  test-and-build:
+  test:
     runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: DAY_17
 
     steps:
       - name: Checkout repository
@@ -21,26 +25,18 @@ jobs:
           python-version: "3.11"
 
       - name: Install dependencies
-        run: python -m pip install -r DAY_16_1/requirements.txt
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Verify environment
+        run: |
+          python -c "import pandas, numpy, scipy, sklearn; print('All libraries installed successfully')"
 
       - name: Run automated tests
-        working-directory: DAY_16_1
-        run: python -m pytest tests/ -v
-
-      - name: Generate 20,000 record dataset
-        working-directory: DAY_16_1
-        run: python run.py
-
-      - name: Display generated files
         run: |
-          ls -lh DAY_16_1/data/
-          ls -lh DAY_16_1/reports/
+          PYTHONPATH=. pytest tests/ -v
 
-      - name: Upload project outputs
-        uses: actions/upload-artifact@v4
-        with:
-          name: E-commerce-Level-16-Streamlit-Results
-          path: |
-            DAY_16_1/data/historical_sales.csv
-            DAY_16_1/data/monthly_sales_summary.csv
-            DAY_16_1/reports/performance_report.json
+      - name: Run Food Delivery Tracker
+        run: |
+          python main.py
