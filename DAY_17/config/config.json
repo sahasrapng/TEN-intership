@@ -1,9 +1,9 @@
+
 {
     "record_count": 25000,
     "random_seed": 42,
     "output_file": "data/processed_deliveries.csv",
     "report_file": "data/performance_report.json",
     "cluster_count": 3,
-    "max_delivery_time": 180,
     "delay_threshold": 45
 }
