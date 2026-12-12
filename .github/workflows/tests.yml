@@ -1,5 +1,5 @@
 
-name: Food Delivery Tracker - Day 17
+name: Food Delivery Tracker - Web Scraping - Day 17_1
 
 on:
   push:
@@ -13,13 +13,13 @@ jobs:
 
     defaults:
       run:
-        working-directory: DAY_17
+        working-directory: DAY_17_1
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up Python
+      - name: Setup Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
@@ -29,14 +29,18 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
-      - name: Verify environment
+      - name: Verify libraries
         run: |
-          python -c "import pandas, numpy, scipy, sklearn; print('All libraries installed successfully')"
+          python -c "import pandas, numpy, scipy, sklearn, bs4, requests; print('All dependencies installed')"
 
-      - name: Run automated tests
+      - name: Run scraper tests
+        run: |
+          PYTHONPATH=. pytest tests/test_scraper.py -v
+
+      - name: Run processor tests
+        run: |
+          PYTHONPATH=. pytest tests/test_processor.py -v
+
+      - name: Run complete test suite
         run: |
           PYTHONPATH=. pytest tests/ -v
-
-      - name: Run Food Delivery Tracker
-        run: |
-          python main.py
