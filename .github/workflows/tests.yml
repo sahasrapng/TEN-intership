@@ -1,11 +1,17 @@
-
-name: Food Delivery Tracker - Web Scraping - Day 17_1
+name: DAY 18 Food Delivery Tracker
 
 on:
   push:
     branches: [main]
+    paths:
+      - "DAY_18/**"
+      - ".github/workflows/day18.yml"
+
   pull_request:
     branches: [main]
+    paths:
+      - "DAY_18/**"
+      - ".github/workflows/day18.yml"
 
 jobs:
   test:
@@ -13,7 +19,7 @@ jobs:
 
     defaults:
       run:
-        working-directory: DAY_17_1
+        working-directory: DAY_18
 
     steps:
       - name: Checkout repository
@@ -29,18 +35,11 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
-      - name: Verify libraries
-        run: |
-          python -c "import pandas, numpy, scipy, sklearn, bs4, requests; print('All dependencies installed')"
+      - name: Generate dataset
+        run: python generate_data.py
 
-      - name: Run scraper tests
-        run: |
-          PYTHONPATH=. pytest tests/test_scraper.py -v
+      - name: Run unit tests
+        run: PYTHONPATH=. pytest tests/ -v
 
-      - name: Run processor tests
-        run: |
-          PYTHONPATH=. pytest tests/test_processor.py -v
-
-      - name: Run complete test suite
-        run: |
-          PYTHONPATH=. pytest tests/ -v
+      - name: Run 30000 record benchmark
+        run: python main.py
