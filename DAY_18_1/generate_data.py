@@ -38,11 +38,12 @@ PAYMENT_METHODS = [
     "Net Banking"
 ]
 def insert_batches(cursor, query, records):
-    for start in range(0, len(records), BATCH_SIZE):
-        cursor.executemany(
-            query,
-            records[start:start + BATCH_SIZE]
-        )
+    iterator = iter(records)
+    while True:
+        batch = list(islice(iterator, BATCH_SIZE))
+        if not batch:
+            break
+        cursor.executemany(query, batch)
 def generate_dataset(connection):
     random.seed(RANDOM_SEED)
     create_tables(connection)
