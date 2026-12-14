@@ -1,0 +1,8 @@
+{
+  "record_count": 35000,
+  "random_seed": 42,
+  "input_file": "data/food_delivery.csv",
+  "output_dir": "output",
+  "plots_dir": "plots",
+  "significance_level": 0.05
+}
