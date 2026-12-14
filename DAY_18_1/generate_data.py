@@ -9,6 +9,7 @@ from config import (
     BATCH_SIZE
 )
 from database import create_tables
+from itertools import islice
 CITIES = [
     "Visakhapatnam",
     "Hyderabad",
