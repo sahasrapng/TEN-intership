@@ -1,16 +1,16 @@
-name: Day 19 Food Delivery Analysis
+name: Day 19_1 Feature Engineering
 
 on:
   push:
     branches: [main]
     paths:
-      - "DAY_19/**"
-      - ".github/workflows/day19.yml"
+      - "DAY_19_1/**"
+      - ".github/workflows/day19_1.yml"
   pull_request:
     branches: [main]
     paths:
-      - "DAY_19/**"
-      - ".github/workflows/day19.yml"
+      - "DAY_19_1/**"
+      - ".github/workflows/day19_1.yml"
 
 jobs:
   test-and-run:
@@ -18,7 +18,7 @@ jobs:
 
     defaults:
       run:
-        working-directory: DAY_19
+        working-directory: DAY_19_1
 
     steps:
       - name: Checkout repository
@@ -34,10 +34,9 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
-      - name: Run automated tests
+      - name: Run tests
         run: |
           PYTHONPATH=. pytest tests/ -v
 
-      - name: Run Food Delivery Analysis
-        run: |
-          python main.py
+      - name: Run application
+        run: python main.py
