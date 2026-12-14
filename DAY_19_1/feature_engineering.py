@@ -1,4 +1,7 @@
+import numpy as np
 import pandas as pd
+
+
 REQUIRED_COLUMNS = {
     "order_id",
     "order_date",
@@ -11,12 +14,17 @@ REQUIRED_COLUMNS = {
     "weather_code",
     "delivery_time"
 }
+
+
 def validate_data(data):
     if data is None or data.empty:
         raise ValueError("Dataset cannot be empty.")
+
     missing = REQUIRED_COLUMNS - set(data.columns)
+
     if missing:
         raise ValueError(f"Missing columns: {sorted(missing)}")
+
     numeric_columns = [
         "order_id",
         "distance_km",
@@ -30,11 +38,10 @@ def validate_data(data):
     ]
 
     for column in numeric_columns:
-        values = pd.to_numeric(data[column], errors="coerce")
+        if not pd.api.types.is_numeric_dtype(data[column]):
+            raise ValueError(f"{column} must contain numeric values.")
 
-        if values.isna().any() or not values.map(
-            lambda value: abs(value) != float("inf")
-        ).all():
+        if not np.isfinite(data[column].to_numpy(dtype=float)).all():
             raise ValueError(f"{column} contains invalid numeric values.")
 
     if (data["distance_km"] <= 0).any():
@@ -73,23 +80,16 @@ def create_features(data):
         result["distance_km"] / result["item_count"]
     )
 
-    # Nonlinear component
-    result["distance_squared"] = result["distance_km"] ** 2
+    # Nonlinear features
+    result["distance_squared"] = (
+        result["distance_km"] ** 2
+    )
 
-    # Interaction component
+    # Interaction features
     result["prep_traffic_interaction"] = (
         result["prep_time"] * result["traffic_level"]
     )
 
-    # Date components
-    result["order_month"] = dates.dt.month
-    result["order_day"] = dates.dt.day
-    result["order_weekday"] = dates.dt.dayofweek
-    result["is_weekend"] = (
-        dates.dt.dayofweek >= 5
-    ).astype(int)
-
-    # Other useful derived components
     result["weather_traffic_interaction"] = (
         result["weather_code"] * result["traffic_level"]
     )
@@ -97,6 +97,15 @@ def create_features(data):
     result["estimated_distance_load"] = (
         result["distance_km"] * result["traffic_level"]
     )
+
+    # Date components
+    result["order_month"] = dates.dt.month
+    result["order_day"] = dates.dt.day
+    result["order_weekday"] = dates.dt.dayofweek
+
+    result["is_weekend"] = (
+        dates.dt.dayofweek >= 5
+    ).astype(int)
 
     return result
 
