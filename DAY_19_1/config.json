@@ -1,0 +1,7 @@
+{
+  "record_count": 35000,
+  "random_seed": 42,
+  "test_size": 0.2,
+  "input_file": "data/food_delivery.csv",
+  "output_dir": "output"
+}
