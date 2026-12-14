@@ -86,3 +86,6 @@ def main():
 
 if __name__ == "__main__":
     main()
+if not INPUT_FILE.exists():
+    print("Dataset not found. Generating dataset...")
+    generate_dataset()
