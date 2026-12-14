@@ -1,17 +1,17 @@
-name: DAY 18 Food Delivery Tracker
+name: DAY 18 SQL Joins
 
 on:
   push:
     branches: [main]
     paths:
-      - "DAY_18/**"
-      - ".github/workflows/day18.yml"
+      - "DAY_18_1/**"
+      - ".github/workflows/day18_1.yml"
 
   pull_request:
     branches: [main]
     paths:
-      - "DAY_18/**"
-      - ".github/workflows/day18.yml"
+      - "DAY_18_1/**"
+      - ".github/workflows/day18_1.yml"
 
 jobs:
   test:
@@ -19,7 +19,7 @@ jobs:
 
     defaults:
       run:
-        working-directory: DAY_18
+        working-directory: DAY_18_1
 
     steps:
       - name: Checkout repository
@@ -35,11 +35,8 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
-      - name: Generate dataset
-        run: python generate_data.py
-
       - name: Run unit tests
         run: PYTHONPATH=. pytest tests/ -v
 
-      - name: Run 30000 record benchmark
+      - name: Run SQL performance benchmark
         run: python main.py
