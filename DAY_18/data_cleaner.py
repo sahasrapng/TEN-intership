@@ -144,36 +144,19 @@ def fill_missing_values(df, method=FILL_METHOD):
 
 
 def clean_data(df):
-    before_missing = int(df.isna().sum().sum())
+    required = ["order_id"] + NUMERIC_COLUMNS + ["traffic_level"]
 
-    validated_df = validate_values(df)
+    if df.empty:
+        raise ValueError("Cannot clean an empty dataset.")
 
-    validated_missing = int(
-        validated_df.isna().sum().sum()
-    )
+    missing_columns = set(required) - set(df.columns)
 
-    cleaned_df = fill_missing_values(
-        validated_df,
-        FILL_METHOD
-    )
-
-    after_missing = int(
-        cleaned_df.isna().sum().sum()
-    )
-
-    # Final safety check
-    if after_missing > 0:
+    if missing_columns:
         raise ValueError(
-            "Missing values remain after filling. "
-            "Check the dataset for entirely empty columns."
+            f"Missing required columns: {missing_columns}"
         )
 
-    return cleaned_df, {
-        "missing_before": before_missing,
-        "missing_after_validation": validated_missing,
-        "missing_after_cleaning": after_missing
-    }
-
+    before_missing = int(df.isna().sum().sum())
 
 def save_report(
     original_df,
