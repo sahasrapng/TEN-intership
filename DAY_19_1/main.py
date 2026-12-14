@@ -1,11 +1,18 @@
+
 import json
 import time
 from pathlib import Path
+
 import pandas as pd
+
 from generate_data import generate_data, save_data
 from feature_engineering import create_features
 from model import train_and_compare
+
+
 BASE_DIR = Path(__file__).resolve().parent
+
+
 def load_config():
     path = BASE_DIR / "config.json"
 
@@ -17,6 +24,7 @@ def load_config():
 
     count = config.get("record_count")
     test_size = config.get("test_size")
+    random_seed = config.get("random_seed")
 
     if not isinstance(count, int) or isinstance(count, bool) or count < 100:
         raise ValueError("record_count must be an integer of at least 100.")
@@ -28,11 +36,21 @@ def load_config():
     ):
         raise ValueError("test_size must be between 0.1 and 0.4.")
 
+    if not isinstance(random_seed, int) or isinstance(random_seed, bool):
+        raise ValueError("random_seed must be an integer.")
+
+    if not isinstance(config.get("input_file"), str) or not config["input_file"].strip():
+        raise ValueError("input_file must be a non-empty path.")
+
+    if not isinstance(config.get("output_dir"), str) or not config["output_dir"].strip():
+        raise ValueError("output_dir must be a non-empty path.")
+
     return config
 
 
 def save_report(results, timings, record_count, output_dir):
     output_dir.mkdir(parents=True, exist_ok=True)
+
     report_path = output_dir / "model_report.txt"
 
     with report_path.open("w", encoding="utf-8") as file:
@@ -46,15 +64,16 @@ def save_report(results, timings, record_count, output_dir):
 
         for model_name in ["baseline", "engineered"]:
             result = results[model_name]
+
             file.write(f"\n{model_name.upper()} MODEL\n")
             file.write(f"R-squared: {result['r2']:.6f}\n")
             file.write(f"MAE: {result['mae']:.4f}\n")
             file.write(f"Feature count: {result['feature_count']}\n")
 
         file.write(
-            "\nR2 improvement: "
-            f"{results['r2_improvement']:.6f}\n"
+            f"\nR2 improvement: {results['r2_improvement']:.6f}\n"
         )
+
         file.write(
             "Improvement in percentage points: "
             f"{results['improvement_percentage_points']:.4f}\n"
@@ -77,27 +96,40 @@ def main():
     try:
         config = load_config()
 
+        # Generate and save dataset
         start = time.perf_counter()
+
         data = generate_data(config)
         save_data(data, config)
+
         generation_time = time.perf_counter() - start
 
+        # Load saved dataset
         input_path = BASE_DIR / config["input_file"]
         data = pd.read_csv(input_path)
 
         if len(data) != config["record_count"]:
-            raise ValueError("Dataset record count does not match configuration.")
+            raise ValueError(
+                "Dataset record count does not match configuration."
+            )
 
+        # Feature engineering
         start = time.perf_counter()
-        create_features(data)
+
+        featured_data = create_features(data)
+
         feature_time = time.perf_counter() - start
 
+        # Model training and evaluation
         start = time.perf_counter()
+
         results = train_and_compare(
             data,
             test_size=config["test_size"],
-            random_seed=config["random_seed"]
+            random_seed=config["random_seed"],
+            featured_data=featured_data
         )
+
         model_time = time.perf_counter() - start
 
         timings = {
@@ -106,6 +138,7 @@ def main():
             "model_training_and_evaluation": model_time
         }
 
+        # Save report
         report = save_report(
             results,
             timings,
@@ -115,6 +148,7 @@ def main():
 
         print("\nFOOD DELIVERY TRACKER - LEVEL 19_1")
         print("=" * 45)
+
         print(f"Records processed: {len(data):,}")
 
         print("\nBASELINE MODEL")
@@ -127,7 +161,8 @@ def main():
 
         print(
             "\nR² improvement: "
-            f"{results['improvement_percentage_points']:.4f} percentage points"
+            f"{results['improvement_percentage_points']:.4f} "
+            "percentage points"
         )
 
         print("\nPERFORMANCE")
@@ -135,6 +170,7 @@ def main():
             print(f"{name}: {duration:.4f} seconds")
 
         print(f"Total: {sum(timings.values()):.4f} seconds")
+
         print(f"\nReport saved: {report.relative_to(BASE_DIR)}")
 
     except (ValueError, FileNotFoundError, OSError, KeyError) as error:
