@@ -1,31 +1,30 @@
-name: DAY 18 SQL Joins
+name: Day 19 Food Delivery Analysis
 
 on:
   push:
     branches: [main]
     paths:
-      - "DAY_18_1/**"
-      - ".github/workflows/day18_1.yml"
-
+      - "DAY_19/**"
+      - ".github/workflows/day19.yml"
   pull_request:
     branches: [main]
     paths:
-      - "DAY_18_1/**"
-      - ".github/workflows/day18_1.yml"
+      - "DAY_19/**"
+      - ".github/workflows/day19.yml"
 
 jobs:
-  test:
+  test-and-run:
     runs-on: ubuntu-latest
 
     defaults:
       run:
-        working-directory: DAY_18_1
+        working-directory: DAY_19
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Python
+      - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
@@ -35,8 +34,10 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
-      - name: Run unit tests
-        run: PYTHONPATH=. pytest tests/ -v
+      - name: Run automated tests
+        run: |
+          PYTHONPATH=. pytest tests/ -v
 
-      - name: Run SQL performance benchmark
-        run: python main.py
+      - name: Run Food Delivery Analysis
+        run: |
+          python main.py
