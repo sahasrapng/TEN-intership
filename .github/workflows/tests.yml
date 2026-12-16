@@ -1,14 +1,17 @@
-name: Student Attendance Portal - Level 21
+
+name: Student Attendance Portal - Level 21_1
 
 on:
   push:
     paths:
-      - "DAY_21/**"
-      - ".github/workflows/day21.yml"
+      - "DAY_21_1/**"
+      - ".github/workflows/day21_1.yml"
+
   pull_request:
     paths:
-      - "DAY_21/**"
-      - ".github/workflows/day21.yml"
+      - "DAY_21_1/**"
+      - ".github/workflows/day21_1.yml"
+
   workflow_dispatch:
 
 jobs:
@@ -17,7 +20,7 @@ jobs:
 
     defaults:
       run:
-        working-directory: DAY_21
+        working-directory: DAY_21_1
 
     steps:
       - name: Checkout repository
@@ -33,22 +36,22 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
-      - name: Verify installed libraries
+      - name: Verify libraries
         run: |
-          python -c "import pandas, numpy, scipy, sklearn; print('All required libraries installed successfully')"
+          python -c "import pandas, numpy, scipy, sklearn, bs4, requests; print('All libraries installed successfully')"
 
-      - name: Run unit tests
+      - name: Run attendance tests
         run: |
           python -m pytest tests/ -v
 
-      - name: Generate and validate 45,000 records
+      - name: Run application
         run: |
           python main.py
 
-      - name: Verify generated dataset
+      - name: Validate 45,000 records
         run: |
           python -c "import pandas as pd; d=pd.read_csv('data/attendance_records.csv'); assert len(d)==45000, f'Expected 45000 records, got {len(d)}'; print(f'{len(d):,} records validated successfully')"
 
-      - name: Verify reports
+      - name: Validate reports
         run: |
-          python -c "from pathlib import Path; files=['data/student_attendance_summary.csv','data/student_clusters.csv','data/low_attendance_students.csv','data/attendance_analysis.json']; assert all(Path(f).exists() for f in files); print('All reports generated successfully')"
+          python -c "from pathlib import Path; files=['data/student_attendance_summary.csv','data/student_clusters.csv','data/low_attendance_students.csv','data/attendance_analysis.json','data/scraped_tables_summary.json']; assert all(Path(f).exists() for f in files); print('All reports generated successfully')"
