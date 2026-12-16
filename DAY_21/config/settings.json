@@ -1,0 +1,13 @@
+{
+    "total_students": 500,
+    "total_days": 90,
+    "target_records": 45000,
+    "attendance_threshold": 75,
+    "number_of_clusters": 3,
+    "random_seed": 42,
+    "input_file": "data/attendance_records.csv",
+    "student_report": "data/student_attendance_summary.csv",
+    "cluster_report": "data/student_clusters.csv",
+    "low_attendance_report": "data/low_attendance_students.csv",
+    "report_file": "data/attendance_analysis.json"
+}
