@@ -88,18 +88,17 @@ def validate_sales_data(df):
     ):
         raise ValueError("Total amount does not match quantity * unit price.")
 
-    expected_final = (
-        data["total_amount"] * (1 - data["discount"])
-    )
+  expected_final = (
+    data["total_amount"] * (1 - data["discount"])
+).round(2)
 
-    if not np.allclose(
-        data["final_amount"],
-        expected_final,
-        rtol=1e-5,
-        atol=0.02
-    ):
-        raise ValueError("Final amount does not match applied discount.")
-
+if not np.allclose(
+    data["final_amount"],
+    expected_final,
+    rtol=1e-5,
+    atol=0.02
+):
+    raise ValueError("Final amount does not match applied discount.")
     if not data["status"].isin(
         ["Delivered", "Cancelled", "Pending"]
     ).all():
