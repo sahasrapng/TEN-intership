@@ -1,3 +1,4 @@
+
 """Student Attendance Portal data processing module."""
 
 import json
@@ -17,7 +18,7 @@ CONFIG_PATH = BASE_DIR / "config" / "settings.json"
 
 
 def load_settings():
-    """Load application settings from JSON."""
+    """Load and validate application settings."""
 
     try:
         with open(CONFIG_PATH, "r", encoding="utf-8") as file:
@@ -41,40 +42,75 @@ def load_settings():
             if key not in settings:
                 raise ValueError(f"Missing configuration: {key}")
 
-        if settings["total_students"] <= 0:
-            raise ValueError("total_students must be positive")
+        if not all(
+            isinstance(settings[key], int)
+            and not isinstance(settings[key], bool)
+            and settings[key] > 0
+            for key in [
+                "total_students",
+                "total_days",
+                "target_records"
+            ]
+        ):
+            raise ValueError("Record configuration values must be positive integers.")
 
-        if settings["total_days"] <= 0:
-            raise ValueError("total_days must be positive")
+        threshold = settings["attendance_threshold"]
 
-        if settings["target_records"] <= 0:
-            raise ValueError("target_records must be positive")
+        if (
+            isinstance(threshold, bool)
+            or not isinstance(threshold, (int, float))
+            or not 0 <= threshold <= 100
+        ):
+            raise ValueError("Attendance threshold must be between 0 and 100.")
 
-        if not 0 <= settings["attendance_threshold"] <= 100:
-            raise ValueError("Attendance threshold must be between 0 and 100")
+        if (
+            isinstance(settings["number_of_clusters"], bool)
+            or not isinstance(settings["number_of_clusters"], int)
+            or settings["number_of_clusters"] < 2
+        ):
+            raise ValueError("At least two clusters are required.")
 
-        if settings["number_of_clusters"] < 2:
-            raise ValueError("At least two clusters are required")
+        if (
+            isinstance(settings["random_seed"], bool)
+            or not isinstance(settings["random_seed"], int)
+        ):
+            raise ValueError("Random seed must be an integer.")
+
+        for key in [
+            "input_file",
+            "student_report",
+            "cluster_report",
+            "low_attendance_report",
+            "report_file"
+        ]:
+            if not isinstance(settings[key], str) or not settings[key].strip():
+                raise ValueError(f"Invalid file path configuration: {key}")
 
         return settings
 
     except FileNotFoundError as exc:
-        raise FileNotFoundError("Settings file was not found.") from exc
+        raise FileNotFoundError(
+            "Settings file was not found."
+        ) from exc
+
+    except json.JSONDecodeError as exc:
+        raise ValueError("Invalid JSON configuration.") from exc
 
 
 def generate_attendance_data(settings):
     """Generate synthetic student attendance records."""
 
-    rng = np.random.default_rng(settings["random_seed"])
-
     total_students = settings["total_students"]
     total_days = settings["total_days"]
+    target_records = settings["target_records"]
 
-    if total_students * total_days != settings["target_records"]:
+    if total_students * total_days != target_records:
         raise ValueError(
             "total_students multiplied by total_days "
             "must equal target_records."
         )
+
+    rng = np.random.default_rng(settings["random_seed"])
 
     departments = ["CSE", "ECE", "EEE", "MECH", "CIVIL"]
 
@@ -102,7 +138,6 @@ def generate_attendance_data(settings):
         total_students
     )
 
-    # Each student receives a different attendance probability.
     student_attendance_rates = rng.uniform(
         0.55,
         0.98,
@@ -114,7 +149,7 @@ def generate_attendance_data(settings):
         total_days
     )
 
-    random_values = rng.random(settings["target_records"])
+    random_values = rng.random(target_records)
 
     statuses = np.where(
         random_values < attendance_probabilities,
@@ -126,8 +161,7 @@ def generate_attendance_data(settings):
         )
     )
 
-    # Introduce a small number of approved leaves.
-    leave_mask = rng.random(settings["target_records"]) < 0.025
+    leave_mask = rng.random(target_records) < 0.025
     statuses[leave_mask] = "Leave"
 
     data = pd.DataFrame({
@@ -141,7 +175,7 @@ def generate_attendance_data(settings):
 
 
 def validate_attendance_data(data):
-    """Validate the attendance dataset."""
+    """Validate attendance dataset structure and values."""
 
     required_columns = {
         "student_id",
@@ -169,10 +203,16 @@ def validate_attendance_data(data):
     if not pd.api.types.is_numeric_dtype(data["student_id"]):
         raise ValueError("Student IDs must be numeric.")
 
-    if (data["student_id"] <= 0).any():
-        raise ValueError("Student IDs must be positive.")
+    if (
+        not np.isfinite(data["student_id"].to_numpy(dtype=float)).all()
+        or (data["student_id"] <= 0).any()
+        or (data["student_id"] % 1 != 0).any()
+    ):
+        raise ValueError("Student IDs must be positive integers.")
 
-    if data["department"].astype(str).str.strip().eq("").any():
+    if (
+        data["department"].astype(str).str.strip().eq("").any()
+    ):
         raise ValueError("Department cannot be empty.")
 
     valid_statuses = {
@@ -190,11 +230,17 @@ def validate_attendance_data(data):
         )
 
     try:
-        pd.to_datetime(data["date"], errors="raise")
+        dates = pd.to_datetime(data["date"], errors="raise")
+
+        if dates.isna().any():
+            raise ValueError("Attendance dates cannot be missing.")
+
     except (ValueError, TypeError) as exc:
         raise ValueError("Invalid attendance dates.") from exc
 
-    if data.duplicated(
+    if data.assign(
+        date=dates
+    ).duplicated(
         subset=["student_id", "date"]
     ).any():
         raise ValueError("Duplicate student attendance records found.")
@@ -206,6 +252,13 @@ def calculate_attendance(data, threshold=75):
     """Calculate student-wise attendance statistics."""
 
     validate_attendance_data(data)
+
+    if (
+        isinstance(threshold, bool)
+        or not isinstance(threshold, (int, float))
+        or not 0 <= threshold <= 100
+    ):
+        raise ValueError("Threshold must be between 0 and 100.")
 
     working_data = data.copy()
 
@@ -269,17 +322,23 @@ def calculate_attendance(data, threshold=75):
     return summary
 
 
-def perform_statistical_analysis(data, summary):
-    """Perform attendance analysis using SciPy."""
+def perform_statistical_analysis(data, summary, threshold=75):
+    """Perform chi-square statistical analysis using SciPy."""
 
     validate_attendance_data(data)
+
+    if (
+        isinstance(threshold, bool)
+        or not isinstance(threshold, (int, float))
+        or not 0 <= threshold <= 100
+    ):
+        raise ValueError("Threshold must be between 0 and 100.")
 
     department_data = summary.copy()
 
     department_data["low_attendance"] = (
-    department_data["attendance_percentage"]
-    < threshold
-)
+        department_data["attendance_percentage"] < threshold
+    )
 
     contingency_table = pd.crosstab(
         department_data["department"],
@@ -293,6 +352,7 @@ def perform_statistical_analysis(data, summary):
         return {
             "chi_square_statistic": None,
             "p_value": None,
+            "degrees_of_freedom": None,
             "interpretation": (
                 "Insufficient category variation for chi-square analysis."
             )
@@ -322,19 +382,42 @@ def perform_statistical_analysis(data, summary):
 def cluster_students(summary, number_of_clusters=3, random_seed=42):
     """Group students based on attendance behaviour."""
 
+    if not isinstance(summary, pd.DataFrame):
+        raise TypeError("Summary must be a pandas DataFrame.")
+
     if summary.empty:
         raise ValueError("Cannot cluster an empty student summary.")
 
-    features = summary[
-        [
-            "attendance_percentage",
-            "absent_days",
-            "late_days",
-            "leave_days"
-        ]
-    ].copy()
+    if (
+        isinstance(number_of_clusters, bool)
+        or not isinstance(number_of_clusters, int)
+        or number_of_clusters < 2
+    ):
+        raise ValueError("At least two clusters are required.")
 
-    if not np.isfinite(features.to_numpy()).all():
+    if (
+        isinstance(random_seed, bool)
+        or not isinstance(random_seed, int)
+    ):
+        raise ValueError("Random seed must be an integer.")
+
+    required_features = [
+        "attendance_percentage",
+        "absent_days",
+        "late_days",
+        "leave_days"
+    ]
+
+    missing_features = set(required_features) - set(summary.columns)
+
+    if missing_features:
+        raise ValueError(
+            f"Missing clustering features: {sorted(missing_features)}"
+        )
+
+    features = summary[required_features].copy()
+
+    if not np.isfinite(features.to_numpy(dtype=float)).all():
         raise ValueError("Clustering features contain invalid values.")
 
     cluster_count = min(
@@ -343,7 +426,9 @@ def cluster_students(summary, number_of_clusters=3, random_seed=42):
     )
 
     if cluster_count < 2:
-        raise ValueError("At least two students are required for clustering.")
+        raise ValueError(
+            "At least two students are required for clustering."
+        )
 
     scaler = StandardScaler()
     scaled_features = scaler.fit_transform(features)
@@ -363,8 +448,13 @@ def cluster_students(summary, number_of_clusters=3, random_seed=42):
     return result
 
 
-def generate_analysis_report(data, summary, settings, elapsed_time):
-    """Create overall attendance analysis."""
+def generate_analysis_report(
+    data,
+    summary,
+    settings,
+    elapsed_time
+):
+    """Generate overall attendance analysis."""
 
     total_records = len(data)
     total_students = summary["student_id"].nunique()
@@ -373,16 +463,18 @@ def generate_analysis_report(data, summary, settings, elapsed_time):
         summary["attendance_percentage"].mean()
     )
 
+    threshold = settings["attendance_threshold"]
+
     low_attendance_count = int(
         (
-            summary["attendance_percentage"]
-            < settings["attendance_threshold"]
+            summary["attendance_percentage"] < threshold
         ).sum()
     )
 
     statistics = perform_statistical_analysis(
         data,
-        summary
+        summary,
+        threshold
     )
 
     return {
@@ -394,7 +486,7 @@ def generate_analysis_report(data, summary, settings, elapsed_time):
         "satisfactory_students": (
             total_students - low_attendance_count
         ),
-        "attendance_threshold": settings["attendance_threshold"],
+        "attendance_threshold": threshold,
         "processing_time_seconds": round(elapsed_time, 4),
         "records_per_second": round(
             total_records / elapsed_time,
