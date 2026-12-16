@@ -36,7 +36,7 @@ VALID_STATUSES = {"Delivered", "Cancelled", "Pending"}
 
 
 def validate_sales_data(df):
-    """Validate sales data and return True when every check passes."""
+    """Validate sales data and return True when all checks pass."""
 
     if not isinstance(df, pd.DataFrame):
         raise TypeError("Input must be a pandas DataFrame.")
@@ -61,10 +61,7 @@ def validate_sales_data(df):
 
     for column in NUMERIC_COLUMNS:
         try:
-            data[column] = pd.to_numeric(
-                data[column],
-                errors="raise",
-            )
+            data[column] = pd.to_numeric(data[column], errors="raise")
         except (ValueError, TypeError) as exc:
             raise ValueError(
                 f"Column '{column}' must contain numeric values."
@@ -73,7 +70,9 @@ def validate_sales_data(df):
     numeric_values = data[NUMERIC_COLUMNS].to_numpy(dtype=float)
 
     if not np.isfinite(numeric_values).all():
-        raise ValueError("Numeric columns cannot contain missing or infinite values.")
+        raise ValueError(
+            "Numeric columns cannot contain missing or infinite values."
+        )
 
     if (data["quantity"] <= 0).any():
         raise ValueError("Quantity must be greater than zero.")
@@ -96,7 +95,9 @@ def validate_sales_data(df):
         expected_total.to_numpy(dtype=float),
         atol=0.01,
     ):
-        raise ValueError("Total amount does not match quantity and unit price.")
+        raise ValueError(
+            "Total amount does not match quantity and unit price."
+        )
 
     expected_final = (
         data["total_amount"] * (1 - data["discount"])
@@ -107,7 +108,9 @@ def validate_sales_data(df):
         expected_final.to_numpy(dtype=float),
         atol=0.01,
     ):
-        raise ValueError("Final amount does not match applied discount.")
+        raise ValueError(
+            "Final amount does not match applied discount."
+        )
 
     try:
         dates = pd.to_datetime(data["order_date"], errors="raise")
@@ -129,10 +132,14 @@ def validate_sales_data(df):
 
     for column in ["city", "product", "category", "payment_method"]:
         if data[column].isna().any():
-            raise ValueError(f"Column '{column}' cannot contain missing values.")
+            raise ValueError(
+                f"Column '{column}' cannot contain missing values."
+            )
 
         if data[column].astype(str).str.strip().eq("").any():
-            raise ValueError(f"Column '{column}' cannot contain empty values.")
+            raise ValueError(
+                f"Column '{column}' cannot contain empty values."
+            )
 
     return True
 
@@ -154,15 +161,22 @@ def prepare_sales_data(df):
     data["month_name"] = data["order_date"].dt.month_name()
     data["day"] = data["order_date"].dt.day
     data["day_name"] = data["order_date"].dt.day_name()
-    data["weekday"] = data["order_date"].dt.dayofweek
+    data["weekday"] = data["order_date"].dt.day_of_week
 
     data["discount_amount"] = (
         data["total_amount"] - data["final_amount"]
     ).round(2)
 
+    data["successful_order"] = (
+        data["status"] == "Delivered"
+    )
+
     data["revenue"] = data["final_amount"]
 
-    data.loc[data["status"] == "Cancelled", "revenue"] = 0
+    data.loc[
+        data["status"] == "Cancelled",
+        "revenue"
+    ] = 0
 
     data["revenue_per_item"] = (
         data["revenue"] / data["quantity"]
@@ -179,23 +193,30 @@ def prepare_sales_data(df):
 
 
 def calculate_kpis(df):
-    """Calculate key performance indicators for the sales dataset."""
+    """Calculate key performance indicators."""
 
     data = prepare_sales_data(df)
 
     total_orders = len(data)
     total_revenue = float(data["revenue"].sum())
-    cancelled_orders = int((data["status"] == "Cancelled").sum())
-    delivered_orders = int((data["status"] == "Delivered").sum())
+    cancelled_orders = int(
+        (data["status"] == "Cancelled").sum()
+    )
+    delivered_orders = int(
+        (data["status"] == "Delivered").sum()
+    )
 
     average_order_value = (
         total_revenue / total_orders if total_orders else 0
     )
 
-    average_delivery_time = float(data["delivery_time"].mean())
+    average_delivery_time = float(
+        data["delivery_time"].mean()
+    )
 
     cancellation_rate = (
-        cancelled_orders / total_orders * 100 if total_orders else 0
+        cancelled_orders / total_orders * 100
+        if total_orders else 0
     )
 
     return {
@@ -210,7 +231,7 @@ def calculate_kpis(df):
 
 
 def get_daily_sales(df):
-    """Return total revenue grouped by order date."""
+    """Return revenue grouped by order date."""
 
     data = prepare_sales_data(df)
 
@@ -225,23 +246,23 @@ def get_daily_sales(df):
 
 
 def get_monthly_sales(df):
-    """Return total revenue grouped by year and month."""
+    """Return revenue grouped by year and month."""
 
     data = prepare_sales_data(df)
 
-    result = (
-        data.groupby(["year", "month", "month_name"], as_index=False)
-        ["revenue"]
+    return (
+        data.groupby(
+            ["year", "month", "month_name"],
+            as_index=False,
+        )["revenue"]
         .sum()
         .sort_values(["year", "month"])
         .reset_index(drop=True)
     )
 
-    return result
-
 
 def get_category_sales(df):
-    """Return total revenue grouped by product category."""
+    """Return revenue grouped by category."""
 
     data = prepare_sales_data(df)
 
@@ -254,7 +275,7 @@ def get_category_sales(df):
 
 
 def get_city_sales(df):
-    """Return total revenue grouped by city."""
+    """Return revenue grouped by city."""
 
     data = prepare_sales_data(df)
 
@@ -269,12 +290,18 @@ def get_city_sales(df):
 def get_top_products(df, limit=10):
     """Return the highest-revenue products."""
 
-    if not isinstance(limit, int) or isinstance(limit, bool) or limit <= 0:
-        raise ValueError("Product limit must be a positive integer.")
+    if (
+        not isinstance(limit, int)
+        or isinstance(limit, bool)
+        or limit <= 0
+    ):
+        raise ValueError(
+            "Product limit must be a positive integer."
+        )
 
     data = prepare_sales_data(df)
 
-    result = (
+    return (
         data.groupby("product", as_index=False)["revenue"]
         .sum()
         .sort_values("revenue", ascending=False)
@@ -282,15 +309,9 @@ def get_top_products(df, limit=10):
         .reset_index(drop=True)
     )
 
-    return result
-
 
 def measure_processing_time(df):
-    """Measure preparation and KPI calculation time.
-
-    Returns:
-        A tuple containing prepared data, KPI results, and elapsed seconds.
-    """
+    """Measure data preparation and KPI calculation time."""
 
     start_time = time.perf_counter()
 
