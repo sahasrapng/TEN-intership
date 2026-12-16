@@ -1,22 +1,23 @@
-
-name: Food Delivery Tracker CI
+name: Student Attendance Portal - Level 21
 
 on:
   push:
-    branches:
-      - main
+    paths:
+      - "DAY_21/**"
+      - ".github/workflows/day21.yml"
   pull_request:
-    branches:
-      - main
+    paths:
+      - "DAY_21/**"
+      - ".github/workflows/day21.yml"
   workflow_dispatch:
 
 jobs:
-  test:
+  test-and-run:
     runs-on: ubuntu-latest
 
     defaults:
       run:
-        working-directory: DAY_20_1
+        working-directory: DAY_21
 
     steps:
       - name: Checkout repository
@@ -26,36 +27,28 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-          cache: "pip"
-          cache-dependency-path: DAY_20_1/requirements.txt
 
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
-      - name: Generate 40,000 sales records
-        run: python data_generator.py
-
-      - name: Validate generated dataset
+      - name: Verify installed libraries
         run: |
-          python -c "import pandas as pd; d=pd.read_csv('data/food_delivery_sales.csv'); assert len(d)==40000; print(f'{len(d):,} records validated')"
+          python -c "import pandas, numpy, scipy, sklearn; print('All required libraries installed successfully')"
 
-      - name: Run automated tests
-        env:
-          PYTHONPATH: .
+      - name: Run unit tests
         run: |
-          pytest tests/ -v
+          python -m pytest tests/ -v
 
-      - name: Run performance benchmark
+      - name: Generate and validate 45,000 records
         run: |
-          python benchmark.py
+          python main.py
 
-      - name: Check Python syntax
+      - name: Verify generated dataset
         run: |
-          python -m compileall -q .
+          python -c "import pandas as pd; d=pd.read_csv('data/attendance_records.csv'); assert len(d)==45000, f'Expected 45000 records, got {len(d)}'; print(f'{len(d):,} records validated successfully')"
 
-      - name: Check generated dataset
+      - name: Verify reports
         run: |
-          test -f data/food_delivery_sales.csv
-          echo "Dataset file exists."
+          python -c "from pathlib import Path; files=['data/student_attendance_summary.csv','data/student_clusters.csv','data/low_attendance_students.csv','data/attendance_analysis.json']; assert all(Path(f).exists() for f in files); print('All reports generated successfully')"
