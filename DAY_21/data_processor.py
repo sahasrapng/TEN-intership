@@ -277,9 +277,9 @@ def perform_statistical_analysis(data, summary):
     department_data = summary.copy()
 
     department_data["low_attendance"] = (
-        department_data["attendance_percentage"]
-        < 75
-    )
+    department_data["attendance_percentage"]
+    < threshold
+)
 
     contingency_table = pd.crosstab(
         department_data["department"],
