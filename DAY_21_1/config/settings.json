@@ -1,0 +1,23 @@
+{
+    "total_students": 500,
+    "total_days": 90,
+    "target_records": 45000,
+    "attendance_threshold": 75,
+    "number_of_clusters": 3,
+    "random_seed": 42,
+
+    "scraping_enabled": false,
+    "table_urls": [],
+    "allowed_domains": [],
+
+    "request_timeout": 15,
+    "max_response_bytes": 5000000,
+    "max_tables_per_page": 20,
+
+    "input_file": "data/attendance_records.csv",
+    "student_report": "data/student_attendance_summary.csv",
+    "cluster_report": "data/student_clusters.csv",
+    "low_attendance_report": "data/low_attendance_students.csv",
+    "analysis_report": "data/attendance_analysis.json",
+    "scraped_report": "data/scraped_tables_summary.json"
+}
