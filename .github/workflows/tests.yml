@@ -1,5 +1,5 @@
 
-name: Food Delivery Tracker - Level 20
+name: Food Delivery Tracker Level 20
 
 on:
   push:
@@ -8,14 +8,14 @@ on:
     branches: [main]
 
 jobs:
-  test:
+  test-and-benchmark:
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up Python
+      - name: Setup Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
@@ -23,21 +23,33 @@ jobs:
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -r DAY_20/requirements.txt
+          pip install -r DAY_20_1/requirements.txt
 
-      - name: Run automated tests
-        working-directory: DAY_20
+      - name: Run tests
+        working-directory: DAY_20_1
         run: |
           python -m pytest tests/ -v
 
-      - name: Run 40,000 record project
-        working-directory: DAY_20
+      - name: Generate dataset
+        working-directory: DAY_20_1
         run: |
-          python main.py
+          python data_generator.py
 
-      - name: Upload generated reports
+      - name: Validate dataset size
+        working-directory: DAY_20_1
+        run: |
+          python -c "import pandas as pd; d=pd.read_csv('data/food_delivery_sales.csv'); assert len(d)==40000; print(f'{len(d):,} records validated')"
+
+      - name: Benchmark performance
+        working-directory: DAY_20_1
+        run: |
+          python benchmark.py
+
+      - name: Upload project reports
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: food-delivery-level20-results
-          path: DAY_20/output/
+          name: level-20-dashboard-results
+          path: |
+            DAY_20_1/output/
+            DAY_20_1/data/food_delivery_sales.csv
