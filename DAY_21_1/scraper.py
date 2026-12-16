@@ -1,41 +1,47 @@
 
-"""Public portal HTML table scraper."""
+"""Student Attendance Portal - Public HTML Table Scraper."""
 
 import ipaddress
-import json
 import socket
 import time
+from pathlib import Path
 from urllib.parse import urlparse
 
+import pandas as pd
 import requests
 from bs4 import BeautifulSoup
-import pandas as pd
 
 
 USER_AGENT = (
     "StudentAttendancePortal/1.0 "
-    "(Educational data extraction)"
+    "(Educational public data extraction)"
 )
 
 
 def validate_public_url(url, allowed_domains):
-    """Validate HTTPS URL and restrict scraping to allowed domains."""
+    """Validate HTTPS URLs and restrict access to approved public domains."""
 
     if not isinstance(url, str) or not url.strip():
         raise ValueError("URL cannot be empty.")
 
-    parsed = urlparse(url)
+    if not isinstance(allowed_domains, list) or not allowed_domains:
+        raise ValueError("An approved domain allowlist is required.")
 
-    if parsed.scheme != "https":
+    parsed = urlparse(url.strip())
+
+    if parsed.scheme.lower() != "https":
         raise ValueError("Only HTTPS URLs are allowed.")
 
-    if not parsed.hostname or parsed.username or parsed.password:
-        raise ValueError("Invalid public portal URL.")
+    if not parsed.hostname:
+        raise ValueError("Invalid URL: hostname is missing.")
+
+    if parsed.username or parsed.password:
+        raise ValueError("URLs containing credentials are not allowed.")
 
     hostname = parsed.hostname.lower().rstrip(".")
 
-    if hostname in {"localhost"} or hostname.endswith(".localhost"):
-        raise ValueError("Local addresses cannot be scraped.")
+    if hostname == "localhost" or hostname.endswith(".localhost"):
+        raise ValueError("Localhost addresses are not allowed.")
 
     try:
         addresses = socket.getaddrinfo(
@@ -43,6 +49,9 @@ def validate_public_url(url, allowed_domains):
             None,
             type=socket.SOCK_STREAM
         )
+
+        if not addresses:
+            raise ValueError("Hostname did not resolve to an IP address.")
 
         for address in addresses:
             ip = ipaddress.ip_address(address[4][0])
@@ -53,24 +62,51 @@ def validate_public_url(url, allowed_domains):
                 )
 
     except socket.gaierror as exc:
-        raise ValueError("Unable to resolve public portal hostname.") from exc
+        raise ValueError(
+            "Unable to resolve public portal hostname."
+        ) from exc
 
-    permitted = {
-        domain.lower().strip(".")
+    permitted_domains = {
+        domain.strip().lower().rstrip(".")
         for domain in allowed_domains
+        if isinstance(domain, str) and domain.strip()
     }
+
+    if not permitted_domains:
+        raise ValueError("No valid approved domains configured.")
 
     if not any(
         hostname == domain or hostname.endswith("." + domain)
-        for domain in permitted
+        for domain in permitted_domains
     ):
-        raise ValueError("Domain is not present in the allowed domain list.")
+        raise ValueError(
+            f"Domain '{hostname}' is not approved."
+        )
 
     return True
 
 
-def fetch_html(url, allowed_domains, timeout=15, max_bytes=5000000):
+def fetch_html(
+    url,
+    allowed_domains,
+    timeout=15,
+    max_bytes=5000000
+):
     """Fetch HTML from an approved public portal."""
+
+    if (
+        isinstance(timeout, bool)
+        or not isinstance(timeout, (int, float))
+        or timeout <= 0
+    ):
+        raise ValueError("Timeout must be a positive number.")
+
+    if (
+        isinstance(max_bytes, bool)
+        or not isinstance(max_bytes, int)
+        or max_bytes <= 0
+    ):
+        raise ValueError("Maximum response size must be positive.")
 
     validate_public_url(url, allowed_domains)
 
@@ -90,43 +126,56 @@ def fetch_html(url, allowed_domains, timeout=15, max_bytes=5000000):
     try:
         if response.status_code != 200:
             raise requests.HTTPError(
-                f"Portal returned HTTP {response.status_code}"
+                f"HTTP error: status code {response.status_code}"
             )
 
         content_type = response.headers.get(
-            "Content-Type", ""
+            "Content-Type",
+            ""
         ).lower()
 
         if "text/html" not in content_type:
-            raise ValueError("Portal did not return HTML content.")
+            raise ValueError(
+                "The public portal did not return HTML content."
+            )
 
         content_length = response.headers.get("Content-Length")
 
         if content_length:
             try:
-                if int(content_length) > max_bytes:
-                    raise ValueError("Portal response exceeds size limit.")
-            except ValueError as exc:
-                if "size limit" in str(exc):
-                    raise
-                raise ValueError("Invalid response Content-Length.") from exc
+                declared_size = int(content_length)
+            except (TypeError, ValueError) as exc:
+                raise ValueError(
+                    "Invalid Content-Length header."
+                ) from exc
+
+            if declared_size < 0 or declared_size > max_bytes:
+                raise ValueError(
+                    "Response exceeds the configured size limit."
+                )
 
         chunks = []
         total_size = 0
 
-        for chunk in response.iter_content(chunk_size=65536):
+        for chunk in response.iter_content(
+            chunk_size=65536
+        ):
             if not chunk:
                 continue
 
             total_size += len(chunk)
 
             if total_size > max_bytes:
-                raise ValueError("Portal response exceeds size limit.")
+                raise ValueError(
+                    "Downloaded response exceeds maximum size."
+                )
 
             chunks.append(chunk)
 
+        encoding = response.encoding or "utf-8"
+
         return b"".join(chunks).decode(
-            response.encoding or "utf-8",
+            encoding,
             errors="replace"
         )
 
@@ -135,66 +184,75 @@ def fetch_html(url, allowed_domains, timeout=15, max_bytes=5000000):
 
 
 def extract_html_tables(html):
-    """Extract structural tables from HTML using BeautifulSoup."""
+    """Extract and normalize structural HTML tables."""
 
     if not isinstance(html, str) or not html.strip():
         raise ValueError("HTML content cannot be empty.")
 
-    soup = BeautifulSoup(html, "html.parser")
+    soup = BeautifulSoup(
+        html,
+        "html.parser"
+    )
 
-    tables = soup.find_all("table")
+    html_tables = soup.find_all("table")
 
     extracted_tables = []
 
-    for table_index, table in enumerate(tables, start=1):
+    for table_index, table in enumerate(
+        html_tables,
+        start=1
+    ):
 
         rows = table.find_all("tr")
 
         if not rows:
             continue
 
-        headers = []
+        # Extract headers from the table's thead section.
+        header_section = table.find("thead")
 
-        header_row = table.find("thead")
+        if header_section:
+            header_row = header_section.find("tr")
 
-        if header_row:
-            header_cells = header_row.find("tr")
-
-            if header_cells:
-                headers = [
-                    cell.get_text(" ", strip=True)
-                    for cell in header_cells.find_all(["th", "td"])
-                ]
-
-        if not headers:
-            first_row = rows[0]
-
-            if first_row.find_all("th"):
-                headers = [
-                    cell.get_text(" ", strip=True)
-                    for cell in first_row.find_all(["th", "td"])
-                ]
-
-        if not headers:
-            headers = [
-                f"column_{index + 1}"
-                for index, _ in enumerate(
-                    rows[0].find_all(["td", "th"])
+            header_cells = (
+                header_row.find_all(
+                    ["th", "td"],
+                    recursive=False
                 )
-            ]
+                if header_row else []
+            )
+        else:
+            header_cells = []
 
-        if not headers:
-            continue
+        # Fall back to the first row containing header cells.
+        if not header_cells:
+            first_header_row = next(
+                (
+                    row for row in rows
+                    if row.find_all("th", recursive=False)
+                ),
+                None
+            )
+
+            if first_header_row:
+                header_cells = first_header_row.find_all(
+                    ["th", "td"],
+                    recursive=False
+                )
 
         headers = [
-            header if header else f"column_{index + 1}"
-            for index, header in enumerate(headers)
+            cell.get_text(" ", strip=True)
+            for cell in header_cells
         ]
 
-        records = []
+        data_rows = []
 
         for row in rows:
-            cells = row.find_all(["td", "th"], recursive=False)
+
+            cells = row.find_all(
+                ["td", "th"],
+                recursive=False
+            )
 
             if not cells:
                 continue
@@ -204,37 +262,62 @@ def extract_html_tables(html):
                 for cell in cells
             ]
 
-            if values == headers:
+            # Skip the identified header row.
+            if header_cells and all(
+                cell is header_cell
+                for cell, header_cell in zip(cells, header_cells)
+            ) and len(cells) == len(header_cells):
                 continue
 
-            # Handle different row widths safely.
-            if len(values) < len(headers):
-                values.extend(
-                    [""] * (len(headers) - len(values))
-                )
+            if not headers and row.find_all("th", recursive=False):
+                headers = values
+                continue
 
-            elif len(values) > len(headers):
-                headers.extend(
-                    [
-                        f"extra_column_{i + 1}"
-                        for i in range(len(headers), len(values))
-                    ]
-                )
+            data_rows.append(values)
 
-            records.append(values)
+        if not data_rows:
+            continue
 
-        if records:
-            dataframe = pd.DataFrame(
-                records,
-                columns=headers
+        # Generate column names when the portal has no headers.
+        if not headers:
+            max_width = max(
+                len(row) for row in data_rows
             )
 
-            extracted_tables.append({
-                "table_number": table_index,
-                "columns": headers,
-                "row_count": len(dataframe),
-                "data": dataframe
-            })
+            headers = [
+                f"column_{index + 1}"
+                for index in range(max_width)
+            ]
+
+        # Handle rows containing additional or missing cells.
+        max_width = max(
+            len(headers),
+            max(len(row) for row in data_rows)
+        )
+
+        headers.extend(
+            [
+                f"extra_column_{index + 1}"
+                for index in range(len(headers), max_width)
+            ]
+        )
+
+        normalized_rows = [
+            row + [""] * (max_width - len(row))
+            for row in data_rows
+        ]
+
+        dataframe = pd.DataFrame(
+            normalized_rows,
+            columns=headers
+        )
+
+        extracted_tables.append({
+            "table_number": table_index,
+            "columns": headers,
+            "row_count": len(dataframe),
+            "data": dataframe
+        })
 
     return extracted_tables
 
@@ -246,7 +329,20 @@ def scrape_public_tables(
     max_bytes=5000000,
     max_tables=20
 ):
-    """Fetch public portals and extract their structural tables."""
+    """Scrape configured public webpages and extract their tables."""
+
+    if not isinstance(urls, list):
+        raise TypeError("URLs must be provided as a list.")
+
+    if not isinstance(allowed_domains, list):
+        raise TypeError("Allowed domains must be provided as a list.")
+
+    if (
+        isinstance(max_tables, bool)
+        or not isinstance(max_tables, int)
+        or max_tables <= 0
+    ):
+        raise ValueError("Maximum tables must be a positive integer.")
 
     results = []
     errors = []
@@ -257,10 +353,10 @@ def scrape_public_tables(
 
         try:
             html = fetch_html(
-                url,
-                allowed_domains,
-                timeout,
-                max_bytes
+                url=url,
+                allowed_domains=allowed_domains,
+                timeout=timeout,
+                max_bytes=max_bytes
             )
 
             tables = extract_html_tables(html)
@@ -271,6 +367,7 @@ def scrape_public_tables(
                 )
 
             for table in tables:
+
                 results.append({
                     "source_url": url,
                     "table_number": table["table_number"],
@@ -293,19 +390,36 @@ def scrape_public_tables(
 
     elapsed_time = time.perf_counter() - start_time
 
+    total_rows = sum(
+        table["row_count"]
+        for table in results
+    )
+
     return {
         "tables": results,
         "errors": errors,
         "total_tables": len(results),
-        "total_scraped_rows": sum(
-            item["row_count"] for item in results
-        ),
-        "scraping_time_seconds": round(elapsed_time, 4)
+        "total_scraped_rows": total_rows,
+        "scraping_time_seconds": round(
+            elapsed_time,
+            4
+        )
     }
 
 
 def save_scraped_tables(results, output_directory):
-    """Save extracted HTML tables as individual CSV files."""
+    """Save extracted tables as individual CSV files."""
+
+    if not isinstance(results, dict):
+        raise TypeError("Scraping results must be a dictionary.")
+
+    if "tables" not in results:
+        raise ValueError("Scraping results do not contain tables.")
+
+    if not isinstance(results["tables"], list):
+        raise ValueError("Tables must be provided as a list.")
+
+    output_directory = Path(output_directory).resolve()
 
     output_directory.mkdir(
         parents=True,
@@ -319,20 +433,27 @@ def save_scraped_tables(results, output_directory):
         start=1
     ):
 
+        dataframe = table.get("data")
+
+        if not isinstance(dataframe, pd.DataFrame):
+            raise TypeError(
+                "Each scraped table must contain a pandas DataFrame."
+            )
+
         filename = f"scraped_table_{index}.csv"
 
         output_path = output_directory / filename
 
-        table["data"].to_csv(
+        dataframe.to_csv(
             output_path,
             index=False
         )
 
         saved_files.append({
             "filename": filename,
-            "source_url": table["source_url"],
-            "rows": table["row_count"],
-            "columns": table["columns"]
+            "source_url": table.get("source_url", ""),
+            "rows": len(dataframe),
+            "columns": list(dataframe.columns)
         })
 
     return saved_files
