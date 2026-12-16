@@ -1,163 +1,92 @@
 
+"""Generate and save synthetic food delivery sales data."""
+
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
 
-# Default settings
 DEFAULT_RECORDS = 40000
 DEFAULT_SEED = 42
-DEFAULT_OUTPUT_FILE = Path("data/raw_sales_data.csv")
+OUTPUT_FILE = Path(__file__).resolve().parent / "data" / "food_delivery_sales.csv"
 
 
-def generate_sales_data(n_records=DEFAULT_RECORDS, seed=DEFAULT_SEED):
-    """
-    Generate synthetic food delivery sales data.
-    """
+def generate_sales_data(
+    n_records=DEFAULT_RECORDS,
+    seed=DEFAULT_SEED,
+):
+    """Generate a reproducible food delivery sales dataset."""
 
     if not isinstance(n_records, int) or isinstance(n_records, bool):
-        raise TypeError("n_records must be an integer.")
+        raise ValueError("Record count must be an integer.")
 
     if n_records <= 0:
-        raise ValueError("n_records must be greater than zero.")
+        raise ValueError("Record count must be greater than zero.")
 
     rng = np.random.default_rng(seed)
 
-    products = [
-        "Biryani", "Pizza", "Burger", "Dosa", "Fried Rice",
-        "Noodles", "Sandwich", "Pasta", "Meals", "Wrap"
-    ]
-
-    categories = [
-        "Indian", "Italian", "Fast Food",
-        "Chinese", "South Indian"
-    ]
-
-    cities = [
-        "Visakhapatnam", "Hyderabad", "Bengaluru",
-        "Chennai", "Vijayawada", "Mumbai", "Delhi", "Pune"
-    ]
-
-    payment_methods = ["UPI", "Card", "Cash", "Wallet"]
-
-    statuses = [
-        "Delivered", "Delivered", "Delivered",
-        "Delivered", "Pending", "Cancelled"
-    ]
-
-    dates = pd.date_range(
+    order_dates = pd.date_range(
         start="2025-01-01",
         end="2025-12-31",
-        freq="D"
+        freq="D",
     )
 
-    df = pd.DataFrame({
+    quantity = rng.integers(1, 6, n_records)
+    unit_price = rng.uniform(50, 1500, n_records).round(2)
+    discount = rng.uniform(0, 0.30, n_records).round(2)
+
+    total_amount = (quantity * unit_price).round(2)
+    final_amount = (total_amount * (1 - discount)).round(2)
+
+    data = pd.DataFrame({
         "order_id": np.arange(1, n_records + 1),
-
-        "order_date": rng.choice(
-            dates,
-            size=n_records
-        ),
-
+        "order_date": rng.choice(order_dates, n_records),
         "city": rng.choice(
-            cities,
-            size=n_records
+            ["Visakhapatnam", "Hyderabad", "Bengaluru", "Chennai", "Vijayawada"],
+            n_records,
         ),
-
         "product": rng.choice(
-            products,
-            size=n_records
+            ["Pizza", "Burger", "Biryani", "Dosa", "Pasta", "Sandwich"],
+            n_records,
         ),
-
         "category": rng.choice(
-            categories,
-            size=n_records
+            ["Fast Food", "Indian", "Beverages", "Desserts"],
+            n_records,
         ),
-
-        "quantity": rng.integers(
-            1, 6,
-            size=n_records
-        ),
-
-        "unit_price": np.round(
-            rng.uniform(80, 800, size=n_records),
-            2
-        ),
-
-        "discount": rng.choice(
-            [0.00, 0.05, 0.10, 0.15, 0.20],
-            size=n_records
-        ),
-
-        "delivery_time": np.round(
-            rng.uniform(10, 90, size=n_records),
-            2
-        ),
-
+        "quantity": quantity,
+        "unit_price": unit_price,
+        "discount": discount,
+        "total_amount": total_amount,
+        "final_amount": final_amount,
+        "delivery_time": rng.integers(10, 91, n_records),
         "status": rng.choice(
-            statuses,
-            size=n_records
+            ["Delivered", "Cancelled", "Pending"],
+            n_records,
+            p=[0.75, 0.15, 0.10],
         ),
-
         "payment_method": rng.choice(
-            payment_methods,
-            size=n_records
-        )
+            ["Card", "UPI", "Cash", "Wallet"],
+            n_records,
+        ),
     })
 
-    # Calculate total amount with two-decimal rounding.
-    df["total_amount"] = (
-        df["quantity"] * df["unit_price"]
-    ).round(2)
-
-    # Calculate discounted final amount with two-decimal rounding.
-    df["final_amount"] = (
-        df["total_amount"] * (1 - df["discount"])
-    ).round(2)
-
-    # Keep the expected column order.
-    df = df[
-        [
-            "order_id",
-            "order_date",
-            "city",
-            "product",
-            "category",
-            "quantity",
-            "unit_price",
-            "discount",
-            "total_amount",
-            "final_amount",
-            "delivery_time",
-            "status",
-            "payment_method"
-        ]
-    ]
-
-    return df
+    return data
 
 
-def save_sales_data(
-    df,
-    output_path=DEFAULT_OUTPUT_FILE
-):
-    """Save sales data to CSV."""
+def save_sales_data(data, output_file=OUTPUT_FILE):
+    """Save sales data after checking the output path."""
 
-    if not isinstance(df, pd.DataFrame):
-        raise TypeError("Input must be a pandas DataFrame.")
+    if not isinstance(data, pd.DataFrame):
+        raise TypeError("Data must be a pandas DataFrame.")
 
-    if df.empty:
+    if data.empty:
         raise ValueError("Cannot save an empty dataset.")
 
-    output_path = Path(output_path)
+    output_path = Path(output_file)
+    output_path.parent.mkdir(parents=True, exist_ok=True)
 
-    output_path.parent.mkdir(
-        parents=True,
-        exist_ok=True
-    )
-
-    df.to_csv(output_path, index=False)
+    data.to_csv(output_path, index=False)
 
     return output_path
 
@@ -165,25 +94,16 @@ def save_sales_data(
 def generate_and_save_data(
     n_records=DEFAULT_RECORDS,
     seed=DEFAULT_SEED,
-    output_path=DEFAULT_OUTPUT_FILE
+    output_file=OUTPUT_FILE,
 ):
-    """Generate and save the dataset."""
+    """Generate sales data and save it as a CSV file."""
 
-    df = generate_sales_data(
-        n_records=n_records,
-        seed=seed
-    )
-
-    saved_path = save_sales_data(
-        df,
-        output_path
-    )
-
-    print(f"Generated {len(df):,} records.")
-    print(f"Saved dataset to: {saved_path}")
-
-    return df
+    data = generate_sales_data(n_records, seed)
+    return save_sales_data(data, output_file)
 
 
 if __name__ == "__main__":
-    generate_and_save_data()
+    saved_path = generate_and_save_data()
+
+    print(f"Dataset saved to: {saved_path}")
+    print(f"Records generated: {DEFAULT_RECORDS:,}")
