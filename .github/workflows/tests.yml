@@ -1,26 +1,22 @@
 
-name: Student Attendance Portal - Level 21_1
+name: Student Attendance Portal Level 22
 
 on:
   push:
     paths:
-      - "DAY_21_1/**"
-      - ".github/workflows/day21_1.yml"
-
+      - "DAY_22/**"
   pull_request:
     paths:
-      - "DAY_21_1/**"
-      - ".github/workflows/day21_1.yml"
-
+      - "DAY_22/**"
   workflow_dispatch:
 
 jobs:
-  test-and-run:
+  test:
     runs-on: ubuntu-latest
 
     defaults:
       run:
-        working-directory: DAY_21_1
+        working-directory: DAY_22
 
     steps:
       - name: Checkout repository
@@ -36,22 +32,22 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
-      - name: Verify libraries
-        run: |
-          python -c "import pandas, numpy, scipy, sklearn, bs4, requests; print('All libraries installed successfully')"
-
-      - name: Run attendance tests
+      - name: Run automated tests
         run: |
           python -m pytest tests/ -v
 
-      - name: Run application
+      - name: Run attendance pipeline
         run: |
           python main.py
 
-      - name: Validate 45,000 records
+      - name: Validate 50,000 records
         run: |
-          python -c "import pandas as pd; d=pd.read_csv('data/attendance_records.csv'); assert len(d)==45000, f'Expected 45000 records, got {len(d)}'; print(f'{len(d):,} records validated successfully')"
+          python -c "import pandas as pd; d=pd.read_csv('data/raw/dirty_attendance.csv'); assert len(d)==50000; print(f'{len(d):,} raw records validated')"
 
-      - name: Validate reports
+      - name: Validate cleaned dataset
         run: |
-          python -c "from pathlib import Path; files=['data/student_attendance_summary.csv','data/student_clusters.csv','data/low_attendance_students.csv','data/attendance_analysis.json','data/scraped_tables_summary.json']; assert all(Path(f).exists() for f in files); print('All reports generated successfully')"
+          python -c "import pandas as pd; d=pd.read_csv('data/processed/clean_attendance.csv'); assert d['attendance_percentage'].notna().all(); assert d['attendance_percentage'].between(0,100).all(); assert not d.duplicated(['student_id','subject','date']).any(); print(f'{len(d):,} cleaned records validated')"
+
+      - name: Validate performance report
+        run: |
+          python -c "import json; r=json.load(open('reports/performance.json')); assert r['records_processed']==50000; print('Performance report validated')"
