@@ -1,0 +1,13 @@
+{
+    "database_path": "data/attendance.db",
+    "students_count": 50000,
+    "courses_count": 100,
+    "attendance_records": 50000,
+    "large_scale_records": 2000000,
+    "batch_size": 10000,
+    "random_seed": 42,
+    "enable_large_scale_test": false,
+    "report_path": "reports/sql_performance.json",
+    "export_directory": "reports",
+    "query_timeout_seconds": 120
+}
