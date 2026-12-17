@@ -1,7 +1,6 @@
 
-"""Structured SQL join queries and performance measurement."""
+"""SQL INNER JOIN and OUTER JOIN queries."""
 
-import sqlite3
 import time
 
 
@@ -96,11 +95,14 @@ JOIN_QUERIES = {
 }
 
 
-def execute_join(connection, query_name):
-    """Execute a named SQL join query."""
+def execute_join(connection, query_name, batch_size=10000):
+    """Execute a SQL query and count results in batches."""
 
     if query_name not in JOIN_QUERIES:
         raise ValueError(f"Unknown query: {query_name}")
+
+    if not isinstance(batch_size, int) or isinstance(batch_size, bool) or batch_size <= 0:
+        raise ValueError("Batch size must be a positive integer.")
 
     cursor = connection.cursor()
 
@@ -108,50 +110,57 @@ def execute_join(connection, query_name):
 
     cursor.execute(JOIN_QUERIES[query_name])
 
-    rows = cursor.fetchall()
+    record_count = 0
+
+    while True:
+        batch = cursor.fetchmany(batch_size)
+
+        if not batch:
+            break
+
+        record_count += len(batch)
 
     elapsed = time.perf_counter() - start
 
     return {
         "query_name": query_name,
-        "records_returned": len(rows),
+        "records_returned": record_count,
         "execution_time_seconds": round(elapsed, 4),
         "records_per_second": round(
-            len(rows) / elapsed, 2
+            record_count / elapsed, 2
         ) if elapsed > 0 else 0
     }
 
 
-def run_all_joins(connection):
-    """Execute and measure all SQL joins."""
+def run_all_joins(connection, batch_size=10000):
+    """Execute and measure all available joins."""
 
     results = {}
 
     for query_name in JOIN_QUERIES:
         results[query_name] = execute_join(
             connection,
-            query_name
+            query_name,
+            batch_size
         )
 
     return results
 
 
 def get_table_counts(connection):
-    """Return row counts for all database tables."""
+    """Return record counts for database tables."""
 
-    tables = [
+    tables = (
         "students",
         "courses",
         "enrollments",
         "attendance"
-    ]
+    )
 
     counts = {}
-
     cursor = connection.cursor()
 
     for table in tables:
-        # Table names come only from the fixed allowlist above.
         cursor.execute(f"SELECT COUNT(*) FROM {table}")
         counts[table] = cursor.fetchone()[0]
 
@@ -159,7 +168,7 @@ def get_table_counts(connection):
 
 
 def explain_query(connection, query_name):
-    """Return SQLite query execution plan."""
+    """Inspect the SQL query execution plan."""
 
     if query_name not in JOIN_QUERIES:
         raise ValueError(f"Unknown query: {query_name}")
