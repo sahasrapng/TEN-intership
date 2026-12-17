@@ -1,0 +1,16 @@
+{
+    "total_records": 50000,
+    "total_students": 1000,
+    "attendance_min": 0,
+    "attendance_max": 100,
+    "missing_ratio": 0.05,
+    "invalid_ratio": 0.02,
+    "duplicate_ratio": 0.01,
+    "random_seed": 42,
+    "fill_strategy": "ffill_bfill",
+    "group_columns": ["student_id", "subject"],
+    "numeric_columns": ["attendance_percentage"],
+    "input_file": "data/raw/dirty_attendance.csv",
+    "output_file": "data/processed/clean_attendance.csv",
+    "performance_file": "reports/performance.json"
+}
