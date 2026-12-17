@@ -1,13 +1,17 @@
 
-name: Student Attendance Portal Level 22
+name: Student Attendance SQL Joins Level 22
 
 on:
   push:
     paths:
-      - "DAY_22/**"
+      - "DAY_22_1/**"
+      - ".github/workflows/day22_1.yml"
+
   pull_request:
     paths:
-      - "DAY_22/**"
+      - "DAY_22_1/**"
+      - ".github/workflows/day22_1.yml"
+
   workflow_dispatch:
 
 jobs:
@@ -16,7 +20,7 @@ jobs:
 
     defaults:
       run:
-        working-directory: DAY_22
+        working-directory: DAY_22_1
 
     steps:
       - name: Checkout repository
@@ -27,6 +31,10 @@ jobs:
         with:
           python-version: "3.11"
 
+      - name: Check SQLite version
+        run: |
+          python -c "import sqlite3; print(sqlite3.sqlite_version); assert sqlite3.sqlite_version_info >= (3, 39, 0)"
+
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
@@ -36,18 +44,20 @@ jobs:
         run: |
           python -m pytest tests/ -v
 
-      - name: Run attendance pipeline
+      - name: Run 50,000-record SQL pipeline
         run: |
           python main.py
 
-      - name: Validate 50,000 records
+      - name: Validate attendance records
         run: |
-          python -c "import pandas as pd; d=pd.read_csv('data/raw/dirty_attendance.csv'); assert len(d)==50000; print(f'{len(d):,} raw records validated')"
-
-      - name: Validate cleaned dataset
-        run: |
-          python -c "import pandas as pd; d=pd.read_csv('data/processed/clean_attendance.csv'); assert d['attendance_percentage'].notna().all(); assert d['attendance_percentage'].between(0,100).all(); assert not d.duplicated(['student_id','subject','date']).any(); print(f'{len(d):,} cleaned records validated')"
+          python -c "import sqlite3; c=sqlite3.connect('data/attendance.db'); n=c.execute('SELECT COUNT(*) FROM attendance').fetchone()[0]; print(f'{n:,} attendance records'); assert n == 50000; c.close()"
 
       - name: Validate performance report
         run: |
-          python -c "import json; r=json.load(open('reports/performance.json')); assert r['records_processed']==50000; print('Performance report validated')"
+          python -c "import json; r=json.load(open('reports/sql_performance.json')); assert r['target_attendance_records']==50000; assert len(r['join_results'])==7; print('Performance report validated')"
+
+      - name: Upload performance report
+        uses: actions/upload-artifact@v4
+        with:
+          name: sql-performance-report
+          path: DAY_22_1/reports/sql_performance.json
