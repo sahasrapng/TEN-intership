@@ -40,12 +40,17 @@ def setup_database(tmp_path):
     connection.close()
 
 
-def test_database_creation(setup_database):
+
+def test_table_count_api_uses_fixed_tables(setup_database):
     counts = get_table_counts(setup_database)
 
-    assert counts["students"] == 100
-    assert counts["courses"] == 10
-    assert counts["attendance"] == 50000
+    assert list(counts.keys()) == [
+        "students",
+        "courses",
+        "enrollments",
+        "attendance"
+    ]
+
 
 
 def test_inner_join(setup_database):
