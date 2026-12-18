@@ -155,6 +155,7 @@ def analyze_skewness(summary):
     return results
 
 
+
 def run_anova(summary, significance_level=0.05):
 
     groups = []
@@ -171,31 +172,65 @@ def run_anova(summary, significance_level=0.05):
             "ANOVA requires at least two departments with two observations each."
         )
 
-    f_statistic, p_value = stats.f_oneway(
-        *[values for _, values in groups]
+    arrays = [values for _, values in groups]
+
+    f_statistic, p_value = stats.f_oneway(*arrays)
+
+    # Test equality of group variances.
+    levene_stat, levene_p = stats.levene(
+        *arrays,
+        center="median"
     )
 
-    group_means = {
-        department: round(float(values.mean()), 2)
-        for department, values in groups
-    }
+    # Test normality of pooled within-group residuals.
+    residuals = np.concatenate([
+        values - values.mean() for values in arrays
+    ])
+
+    if 3 <= len(residuals) <= 5000:
+        shapiro_stat, shapiro_p = stats.shapiro(residuals)
+    else:
+        shapiro_stat, shapiro_p = None, None
 
     return {
         "test": "One-way ANOVA",
         "departments_tested": [name for name, _ in groups],
-        "group_means": group_means,
+        "group_means": {
+            name: round(float(values.mean()), 2)
+            for name, values in groups
+        },
         "f_statistic": float(f_statistic),
         "p_value": float(p_value),
         "significance_level": significance_level,
         "significant_difference": bool(
             p_value < significance_level
         ),
+        "levene_test": {
+            "statistic": float(levene_stat),
+            "p_value": float(levene_p),
+            "equal_variance_assumption_supported": bool(
+                levene_p >= significance_level
+            )
+        },
+        "shapiro_wilk_test": {
+            "statistic": (
+                float(shapiro_stat)
+                if shapiro_stat is not None else None
+            ),
+            "p_value": (
+                float(shapiro_p)
+                if shapiro_p is not None else None
+            ),
+            "normality_assumption_supported": (
+                bool(shapiro_p >= significance_level)
+                if shapiro_p is not None else None
+            )
+        },
         "conclusion": (
             "Reject the null hypothesis: at least one "
             "department mean differs."
             if p_value < significance_level
-            else "Fail to reject the null hypothesis: "
-            "insufficient evidence of different department means."
+            else "Fail to reject the null hypothesis."
         ),
         "null_hypothesis": (
             "All department mean attendance percentages are equal."
