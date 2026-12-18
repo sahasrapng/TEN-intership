@@ -1,0 +1,33 @@
+{
+    "total_students": 550,
+    "attendance_days": 100,
+    "random_seed": 42,
+    "expected_records": 55000,
+    "departments": [
+        "CSE",
+        "ECE",
+        "EEE",
+        "MECH",
+        "CIVIL"
+    ],
+    "statuses": [
+        "Present",
+        "Absent",
+        "Late",
+        "Leave"
+    ],
+    "status_probabilities": [
+        0.76,
+        0.14,
+        0.06,
+        0.04
+    ],
+    "input_file": "data/raw/attendance.csv",
+    "processed_file": "data/processed/attendance.csv",
+    "summary_file": "reports/attendance_summary.csv",
+    "analysis_file": "reports/statistical_analysis.json",
+    "performance_file": "reports/performance.json",
+    "plot_directory": "reports/plots",
+    "significance_level": 0.05,
+    "low_attendance_threshold": 75
+}
