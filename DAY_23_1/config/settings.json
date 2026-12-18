@@ -1,0 +1,26 @@
+{
+    "total_students": 550,
+    "attendance_days": 100,
+    "expected_records": 55000,
+    "random_seed": 42,
+    "historical_days": 80,
+    "prediction_days": 20,
+    "departments": [
+        "CSE",
+        "ECE",
+        "EEE",
+        "MECH",
+        "CIVIL"
+    ],
+    "start_date": "2026-01-01",
+    "input_file": "data/raw/attendance.csv",
+    "processed_file": "data/processed/attendance.csv",
+    "feature_file": "data/processed/student_features.csv",
+    "performance_file": "reports/performance.json",
+    "importance_file": "reports/feature_importance.csv",
+    "model_file": "reports/attendance_model.joblib",
+    "comparison_file": "reports/model_comparison.json",
+    "test_size": 0.2,
+    "n_estimators": 200,
+    "max_depth": 8
+}
