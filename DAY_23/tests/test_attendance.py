@@ -157,7 +157,7 @@ def test_leave_excluded_from_denominator(sample_data, config):
 
     assert "counted_day" in processed.columns
 
-    assert processed["counted_day"].sum() == 6
+    assert processed["counted_day"].sum() == 5
 
 
 def test_attendance_summary(sample_data, config):
