@@ -1,63 +1,60 @@
 
-name: Student Attendance SQL Joins Level 22
+name: Student Attendance Portal - Level 23
 
 on:
   push:
     paths:
-      - "DAY_22_1/**"
-      - ".github/workflows/day22_1.yml"
-
+      - "DAY_23/**"
   pull_request:
     paths:
-      - "DAY_22_1/**"
-      - ".github/workflows/day22_1.yml"
-
+      - "DAY_23/**"
   workflow_dispatch:
 
 jobs:
-  test:
+  test-and-validate:
     runs-on: ubuntu-latest
 
     defaults:
       run:
-        working-directory: DAY_22_1
+        working-directory: DAY_23
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up Python
+      - name: Setup Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-
-      - name: Check SQLite version
-        run: |
-          python -c "import sqlite3; print(sqlite3.sqlite_version); assert sqlite3.sqlite_version_info >= (3, 39, 0)"
+          cache: "pip"
+          cache-dependency-path: DAY_23/requirements.txt
 
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
+      - name: Security check
+        run: |
+          python -c "from pathlib import Path; files=list(Path('.').rglob('*.py')); assert files; bad=['eval(', 'exec(', 'os.system(', 'shell=True']; issues=[f'{p}: {x}' for p in files for x in bad if x in p.read_text(encoding='utf-8')]; assert not issues, '\n'.join(issues); print('Basic source security check passed')"
+
       - name: Run automated tests
         run: |
           python -m pytest tests/ -v
 
-      - name: Run 50,000-record SQL pipeline
+      - name: Run attendance pipeline
         run: |
           python main.py
 
-      - name: Validate attendance records
+      - name: Validate 55,000 records
         run: |
-          python -c "import sqlite3; c=sqlite3.connect('data/attendance.db'); n=c.execute('SELECT COUNT(*) FROM attendance').fetchone()[0]; print(f'{n:,} attendance records'); assert n == 50000; c.close()"
+          python -c "import pandas as pd; d=pd.read_csv('data/processed/attendance.csv'); assert len(d)==55000; assert d.student_id.nunique()==550; print(f'{len(d):,} records validated')"
 
-      - name: Validate performance report
-        run: |
-          python -c "import json; r=json.load(open('reports/sql_performance.json')); assert r['target_attendance_records']==50000; assert len(r['join_results'])==7; print('Performance report validated')"
-
-      - name: Upload performance report
+      - name: Upload analysis reports
+        if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: sql-performance-report
-          path: DAY_22_1/reports/sql_performance.json
+          name: level-23-attendance-reports
+          path: |
+            DAY_23/reports/
+            DAY_23/data/processed/
