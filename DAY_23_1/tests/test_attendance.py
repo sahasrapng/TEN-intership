@@ -5,6 +5,8 @@ import numpy as np
 import pandas as pd
 import pytest
 
+from pathlib import Path
+
 from src.data_generator import generate_attendance
 from src.feature_engineering import (
     validate_data,
@@ -73,22 +75,44 @@ def sample_data():
 
     return pd.DataFrame(records)
 
-
 def test_generate_exact_record_count(config):
 
     data = generate_attendance(config)
 
     assert len(data) == 600
     assert data["student_id"].nunique() == 30
+    assert data["date"].nunique() == 20
 
 
-def test_generated_data_reproducible(config):
+def test_generator_reproducibility(config):
 
     first = generate_attendance(config)
     second = generate_attendance(config)
 
     pd.testing.assert_frame_equal(first, second)
 
+
+def test_generated_file_exists(config):
+
+    generate_attendance(config)
+
+    assert Path(config["input_file"]).exists()
+
+
+def test_invalid_student_count(config):
+
+    config["total_students"] = 0
+
+    with pytest.raises(ValueError):
+        generate_attendance(config)
+
+
+def test_empty_departments_rejected(config):
+
+    config["departments"] = []
+
+    with pytest.raises(ValueError):
+        generate_attendance(config)
 
 def test_validate_data(sample_data):
 
@@ -133,12 +157,38 @@ def test_duplicate_records_rejected(sample_data):
         validate_data(duplicated)
 
 
-def test_invalid_student_id_rejected(sample_data):
+def test_negative_student_id_rejected(sample_data):
 
     sample_data.loc[0, "student_id"] = -1
 
     with pytest.raises(ValueError):
         validate_data(sample_data)
+
+
+def test_non_integer_student_id_rejected(sample_data):
+
+    sample_data["student_id"] = sample_data[
+        "student_id"
+    ].astype(float)
+
+    sample_data.loc[0, "student_id"] = 1.5
+
+    with pytest.raises(ValueError):
+        validate_data(sample_data)
+
+
+def test_multiple_departments_for_student_rejected(sample_data):
+
+    sample_data.loc[1, "department"] = "ECE"
+
+    with pytest.raises(ValueError):
+        validate_data(sample_data)
+
+
+def test_empty_dataframe_rejected():
+
+    with pytest.raises(ValueError):
+        validate_data(pd.DataFrame())
 
 
 def test_absence_streak():
@@ -156,20 +206,50 @@ def test_absence_streak():
     assert maximum_absence_streak(statuses) == 3
 
 
+def test_no_absence_streak():
+
+    statuses = [
+        "Present",
+        "Late",
+        "Present",
+        "Leave"
+    ]
+
+    assert maximum_absence_streak(statuses) == 0
+
+
 def test_feature_engineering(sample_data, config):
 
     result = engineer_features(sample_data, config)
 
     assert len(result) == 30
 
-    assert "present_ratio" in result.columns
-    assert "absent_ratio" in result.columns
-    assert "late_ratio" in result.columns
-    assert "attendance_trend" in result.columns
-    assert "attendance_consistency" in result.columns
+    expected_columns = [
+        "present_ratio",
+        "absent_ratio",
+        "late_ratio",
+        "leave_ratio",
+        "attendance_rate",
+        "weekday_attendance_rate",
+        "weekend_attendance_rate",
+        "first_half_attendance",
+        "recent_half_attendance",
+        "attendance_trend",
+        "attendance_consistency",
+        "attendance_std",
+        "best_block_attendance",
+        "worst_block_attendance",
+        "monthly_attendance_mean",
+        "monthly_attendance_std",
+        "max_absence_streak",
+        "future_attendance_percentage"
+    ]
+
+    for column in expected_columns:
+        assert column in result.columns
 
 
-def test_ratios_are_valid(sample_data, config):
+def test_attendance_ratios_are_valid(sample_data, config):
 
     result = engineer_features(sample_data, config)
 
@@ -186,14 +266,14 @@ def test_ratios_are_valid(sample_data, config):
         assert result[column].between(0, 1).all()
 
 
-def test_attendance_rate_components(sample_data, config):
+def test_attendance_components_sum_to_one(sample_data, config):
 
     result = engineer_features(sample_data, config)
 
     total = (
         result["present_ratio"]
-        + result["late_ratio"]
         + result["absent_ratio"]
+        + result["late_ratio"]
     )
 
     np.testing.assert_allclose(
@@ -216,9 +296,25 @@ def test_feature_file_created(sample_data, config):
 
     engineer_features(sample_data, config)
 
-    from pathlib import Path
-
     assert Path(config["feature_file"]).exists()
+
+
+def test_wrong_attendance_days(sample_data, config):
+
+    config["historical_days"] = 18
+
+    with pytest.raises(ValueError):
+        engineer_features(sample_data, config)
+
+
+def test_unequal_student_records_rejected(sample_data, config):
+
+    sample_data = sample_data.drop(
+        sample_data.index[0]
+    )
+
+    with pytest.raises(ValueError):
+        engineer_features(sample_data, config)
 
 
 def test_model_training(sample_data, config):
@@ -243,8 +339,14 @@ def test_model_metrics_valid(sample_data, config):
         result["engineered_model"]
     ]:
 
-        assert -1 <= model["r2_score"] <= 1
+        # R2 may be negative, but must not exceed 1.
+        assert np.isfinite(model["r2_score"])
+        assert model["r2_score"] <= 1
+
+        assert np.isfinite(model["mae"])
         assert model["mae"] >= 0
+
+        assert np.isfinite(model["rmse"])
         assert model["rmse"] >= 0
 
 
@@ -254,16 +356,12 @@ def test_model_artifacts_created(sample_data, config):
 
     train_model(features, config)
 
-    from pathlib import Path
-
     assert Path(config["model_file"]).exists()
     assert Path(config["importance_file"]).exists()
     assert Path(config["comparison_file"]).exists()
 
 
 def test_insufficient_model_data(config):
-
-    from src.model_trainer import train_model
 
     with pytest.raises(ValueError):
         train_model(pd.DataFrame(), config)
@@ -279,9 +377,53 @@ def test_invalid_prediction_target(sample_data, config):
         train_model(features, config)
 
 
-def test_wrong_attendance_days(sample_data, config):
+def test_missing_prediction_target(sample_data, config):
 
-    config["historical_days"] = 18
+    features = engineer_features(sample_data, config)
+
+    features["future_attendance_percentage"] = np.nan
 
     with pytest.raises(ValueError):
-        engineer_features(sample_data, config)
+        train_model(features, config)
+
+
+def test_duplicate_student_features(sample_data, config):
+
+    features = engineer_features(sample_data, config)
+
+    features = pd.concat(
+        [features, features.iloc[[0]]],
+        ignore_index=True
+    )
+
+    with pytest.raises(ValueError):
+        train_model(features, config)
+
+
+def test_missing_model_features(sample_data, config):
+
+    features = engineer_features(sample_data, config)
+
+    features.loc[0, "attendance_rate"] = np.nan
+
+    with pytest.raises(ValueError):
+        train_model(features, config)
+
+
+def test_full_dataset_55000_records():
+
+    config = {
+        "total_students": 550,
+        "attendance_days": 100,
+        "expected_records": 55000,
+        "random_seed": 42,
+        "departments": ["CSE", "ECE", "EEE", "MECH", "CIVIL"],
+        "start_date": "2026-01-01",
+        "input_file": "data/raw/attendance.csv"
+    }
+
+    data = generate_attendance(config)
+
+    assert len(data) == 55000
+    assert data["student_id"].nunique() == 550
+    assert data["date"].nunique() == 100
