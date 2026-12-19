@@ -1,0 +1,19 @@
+{
+  "records": 60000,
+  "students": 600,
+  "days": 100,
+  "random_state": 42,
+  "min_clusters": 2,
+  "max_clusters": 8,
+  "silhouette_sample_size": 10000,
+  "n_init": 10,
+  "max_iter": 300,
+  "output_dir": "reports",
+  "data_dir": "data",
+  "attendance_file": "attendance_60000.csv",
+  "cluster_file": "student_segments.csv",
+  "metrics_file": "clustering_metrics.json",
+  "silhouette_plot": "silhouette_scores.png",
+  "profile_plot": "cluster_profiles.png",
+  "silhouette_detail_plot": "silhouette_details.png"
+}
