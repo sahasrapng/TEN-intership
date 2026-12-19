@@ -1,0 +1,29 @@
+
+{
+  "record_count": 60000,
+  "student_count": 600,
+  "days": 100,
+  "start_date": "2026-01-01",
+  "random_seed": 42,
+  "output_file": "data/attendance_60000.csv",
+  "performance_file": "reports/performance.json",
+  "attendance_statuses": [
+    "Present",
+    "Absent",
+    "Late",
+    "Leave"
+  ],
+  "status_probabilities": [
+    0.78,
+    0.10,
+    0.08,
+    0.04
+  ],
+  "departments": [
+    "CSE",
+    "Data Science",
+    "ECE",
+    "EEE",
+    "Mechanical"
+  ]
+}
