@@ -1,22 +1,17 @@
-name: Level 24 Attendance Segmentation CI
+
+name: Student Attendance Portal - Level 24
 
 on:
   push:
     branches: [main]
-
   pull_request:
     branches: [main]
 
 jobs:
-
   test-and-benchmark:
-
     runs-on: ubuntu-latest
 
-    timeout-minutes: 15
-
     steps:
-
       - name: Checkout repository
         uses: actions/checkout@v4
 
@@ -24,20 +19,17 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-          cache: "pip"
 
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -r DAY_24_1/requirements.txt
+          pip install -r requirements.txt
 
       - name: Run tests
-        working-directory: DAY_24_1
         run: |
           python -m pytest tests/ -v
 
-      - name: Run 60000 record benchmark
-        working-directory: DAY_24_1
+      - name: Run 60,000-record benchmark
         run: |
           python main.py
 
@@ -45,7 +37,9 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: level24-attendance-reports
+          name: attendance-portal-reports
           path: |
-            DAY_24_1/reports/
-            DAY_24_1/data/
+            reports/
+            data/
+            plots/
+          if-no-files-found: ignore
