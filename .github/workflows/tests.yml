@@ -11,6 +11,12 @@ jobs:
   test-and-benchmark:
     runs-on: ubuntu-latest
 
+    defaults:
+      run:
+        working-directory: DAY_24
+
+    runs-on: ubuntu-latest
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -39,7 +45,7 @@ jobs:
         with:
           name: attendance-portal-reports
           path: |
-            reports/
-            data/
-            plots/
+            DAY_24/reports/**
+            DAY_24/data/**
+            DAY_24/plots/**
           if-no-files-found: ignore
