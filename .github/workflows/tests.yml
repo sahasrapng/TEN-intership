@@ -1,5 +1,5 @@
 
-name: Personal Finance Tracker Level 26 CI
+name: Personal Finance Tracker Level 26.1 CI
 
 on:
   push:
@@ -13,12 +13,12 @@ permissions:
 
 jobs:
   test:
-    name: Data Cleaning and Statistical Analysis
+    name: SQL Joins and Performance Tests
     runs-on: ubuntu-latest
 
     defaults:
       run:
-        working-directory: DAY_26
+        working-directory: DAY_26_1
 
     steps:
       - name: Checkout repository
@@ -29,7 +29,7 @@ jobs:
         with:
           python-version: "3.11"
           cache: pip
-          cache-dependency-path: DAY_26/requirements.txt
+          cache-dependency-path: DAY_26_1/requirements.txt
 
       - name: Upgrade pip
         run: python -m pip install --upgrade pip
@@ -37,15 +37,16 @@ jobs:
       - name: Install dependencies
         run: python -m pip install -r requirements.txt
 
-      - name: Verify libraries
+      - name: Verify dependencies and SQLite version
         run: |
-          python -c "import pandas, numpy, scipy, sklearn, streamlit, plotly; print('Dependencies verified')"
+          python -c "import pandas, numpy, streamlit, plotly; print('Dependencies verified')"
+          python -c "import sqlite3; print('SQLite:', sqlite3.sqlite_version); assert sqlite3.sqlite_version_info >= (3, 39, 0), 'SQLite 3.39.0 or newer is required'"
 
       - name: Validate configuration
         run: |
           python -c "import json; json.load(open('config.json', encoding='utf-8')); print('Configuration valid')"
 
-      - name: Process 70,000 records
+      - name: Generate database and benchmark 70,000 records
         run: python main.py
 
       - name: Run automated tests
