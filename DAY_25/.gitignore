@@ -1,0 +1,15 @@
+
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+.env
+.streamlit/secrets.toml
+
+data/*.csv
+reports/*.json
+
+!data/.gitkeep
+!reports/.gitkeep
