@@ -1,16 +1,24 @@
 
-name: Student Attendance Portal Level 24
+name: Personal Finance Tracker CI
 
 on:
   push:
     branches:
       - main
+      - master
+
   pull_request:
     branches:
       - main
+      - master
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
-  test-and-benchmark:
+  test:
     runs-on: ubuntu-latest
 
     steps:
@@ -21,34 +29,22 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
+          cache: pip
 
       - name: Install dependencies
-        working-directory: DAY_24
         run: |
           python -m pip install --upgrade pip
-          python -m pip install -r requirements.txt
+          pip install -r requirements.txt
 
-      - name: Run automated tests
-        working-directory: DAY_24
+      - name: Verify environment
+        run: |
+          python -c "import pandas, numpy, scipy, sklearn; print('pandas:', pandas.__version__); print('numpy:', numpy.__version__); print('scipy:', scipy.__version__); print('scikit-learn:', sklearn.__version__)"
+
+      - name: Run tests
         run: |
           python -m pytest tests/ -v
 
-      - name: Generate and benchmark 60,000 records
-        working-directory: DAY_24
+      - name: Security dependency audit
         run: |
-          python main.py
-
-      - name: Check application syntax
-        working-directory: DAY_24
-        run: |
-          python -m compileall -q app.py src/
-
-      - name: Upload generated reports
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: attendance-level24-reports
-          path: |
-            DAY_24/reports/
-            DAY_24/data/
-          if-no-files-found: ignore
+          pip install pip-audit
+          pip-audit -r requirements.txt
