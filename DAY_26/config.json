@@ -1,0 +1,15 @@
+{
+  "records": 70000,
+  "random_seed": 42,
+  "data_file": "data/dirty_transactions.csv",
+  "cleaned_file": "data/cleaned_transactions.csv",
+  "report_file": "reports/cleaning_performance.json",
+  "currency_symbol": "₹",
+  "fill_method": "ffill_bfill",
+  "group_column": "account_id",
+  "date_column": "date",
+  "numeric_columns": ["amount", "balance"],
+  "categorical_columns": ["category", "payment_method"],
+  "outlier_std_threshold": 3,
+  "max_upload_mb": 25
+}
