@@ -1,3 +1,4 @@
+
 import json
 from pathlib import Path
 
@@ -7,6 +8,7 @@ import streamlit as st
 
 from src.data_generator import generate_dirty_transactions
 from src.data_cleaner import (
+    DataCleaningError,
     inspect_dataset,
     clean_transactions,
     calculate_standard_deviation
@@ -45,18 +47,25 @@ st.subheader("Original Dataset")
 
 col1, col2, col3 = st.columns(3)
 
-col1.metric("Records", f"{len(dirty_df):,}")
+col1.metric("Total Records", f"{len(dirty_df):,}")
+
 col2.metric(
     "Missing Values",
     f"{int(dirty_df.isna().sum().sum()):,}"
 )
+
 col3.metric(
     "Duplicate Rows",
     f"{int(dirty_df.duplicated().sum()):,}"
 )
 
-st.dataframe(dirty_df.head(100), use_container_width=True)
+st.dataframe(
+    dirty_df.head(100),
+    use_container_width=True
+)
 
+
+# Dataset examination
 st.subheader("Data Quality Examination")
 
 inspection = inspect_dataset(dirty_df)
@@ -75,48 +84,79 @@ fig = px.bar(
 
 st.plotly_chart(fig, use_container_width=True)
 
+st.write("Dataset inspection report")
+st.json(inspection)
+
+
+# Standard deviation before cleaning
 st.subheader("Standard Deviation Before Cleaning")
 
 before_stats = calculate_standard_deviation(dirty_df)
 
 st.json(before_stats)
 
+
+# Cleaning controls
 st.subheader("Clean Dataset")
 
 method = st.selectbox(
-    "Choose fill strategy",
-    ["ffill_bfill", "ffill", "bfill"]
+    "Choose missing-value filling strategy",
+    ["ffill_bfill", "ffill", "bfill"],
+    help="Filling is performed chronologically within each account."
 )
 
-if st.button("Clean Transactions"):
+threshold = st.slider(
+    "Outlier detection threshold",
+    min_value=1.0,
+    max_value=5.0,
+    value=float(CONFIG["outlier_std_threshold"]),
+    step=0.5
+)
+
+
+if st.button("Clean Transactions", type="primary"):
+
     try:
         cleaned_df, report = clean_transactions(
             dirty_df,
             fill_method=method,
-            threshold=CONFIG["outlier_std_threshold"]
+            threshold=threshold
         )
 
         st.success("Dataset cleaned successfully.")
 
+        # Results
         st.subheader("Cleaning Results")
 
-        a, b, c = st.columns(3)
+        col1, col2, col3 = st.columns(3)
 
-        a.metric("Cleaned Records", f"{len(cleaned_df):,}")
-        b.metric(
+        col1.metric(
+            "Cleaned Records",
+            f"{len(cleaned_df):,}"
+        )
+
+        col2.metric(
             "Rows Removed",
             f"{report['rows_removed']:,}"
         )
-        c.metric(
+
+        col3.metric(
             "Processing Time",
             f"{report['processing_time_seconds']} sec"
         )
 
+        st.write(
+            f"Processing speed: "
+            f"{report['records_per_second']:,.2f} records/second"
+        )
+
+        # Standard deviation comparison
         st.subheader("Standard Deviation Comparison")
 
         comparison = []
 
         for column in ["amount", "balance"]:
+
             comparison.append({
                 "Column": column,
                 "Before": report["standard_deviation_before"][column][
@@ -129,43 +169,62 @@ if st.button("Clean Transactions"):
 
         comparison_df = pd.DataFrame(comparison)
 
-        st.dataframe(comparison_df, use_container_width=True)
-
-        st.plotly_chart(
-            px.bar(
-                comparison_df,
-                x="Column",
-                y=["Before", "After"],
-                barmode="group",
-                title="Standard Deviation Before vs After"
-            ),
+        st.dataframe(
+            comparison_df,
             use_container_width=True
         )
 
+        fig = px.bar(
+            comparison_df,
+            x="Column",
+            y=["Before", "After"],
+            barmode="group",
+            title="Standard Deviation Before vs After Cleaning"
+        )
+
+        st.plotly_chart(fig, use_container_width=True)
+
+        # Outlier analysis
         st.subheader("Outlier Analysis")
 
-        st.write(
-            f"Outliers identified: {report['outliers_detected']:,}"
+        st.metric(
+            "Outliers Identified",
+            f"{report['outliers_detected']:,}"
         )
+
+        st.caption(
+            "Outliers are flagged for review, not automatically deleted."
+        )
+
+        # Cleaned dataset
+        st.subheader("Cleaned Transaction Dataset")
 
         st.dataframe(
             cleaned_df.head(100),
             use_container_width=True
         )
 
+        # Downloads
         st.download_button(
-            "Download Cleaned CSV",
+            label="Download Cleaned CSV",
             data=cleaned_df.to_csv(index=False).encode("utf-8"),
             file_name="cleaned_transactions.csv",
             mime="text/csv"
         )
 
         st.download_button(
-            "Download Cleaning Report",
-            data=json.dumps(report, indent=4, allow_nan=False),
+            label="Download Cleaning Report",
+            data=json.dumps(
+                report,
+                indent=4,
+                allow_nan=False
+            ),
             file_name="cleaning_report.json",
             mime="application/json"
         )
 
-    except (ValueError, RuntimeError) as exc:
-        st.error(str(exc))
+    except (ValueError, RuntimeError, DataCleaningError) as exc:
+        st.error(f"Cleaning failed: {exc}")
+
+    except Exception as exc:
+        st.error(f"Unexpected error: {exc}")
