@@ -1,15 +1,17 @@
 
-name: Personal Finance Tracker Level 25 CI
+name: Personal Finance Tracker Level 25.1 CI
 
 on:
   push:
     branches:
       - main
       - master
+
   pull_request:
     branches:
       - main
       - master
+
   workflow_dispatch:
 
 permissions:
@@ -17,12 +19,12 @@ permissions:
 
 jobs:
   test:
-    name: Test Personal Finance Tracker
+    name: Finance Tracker and Portal Scraper
     runs-on: ubuntu-latest
 
     defaults:
       run:
-        working-directory: DAY_25
+        working-directory: DAY_25_1
 
     steps:
       - name: Checkout repository
@@ -33,7 +35,7 @@ jobs:
         with:
           python-version: "3.11"
           cache: pip
-          cache-dependency-path: DAY_25/requirements.txt
+          cache-dependency-path: DAY_25_1/requirements.txt
 
       - name: Upgrade pip
         run: python -m pip install --upgrade pip
@@ -43,13 +45,17 @@ jobs:
 
       - name: Verify required libraries
         run: |
-          python -c "import pandas, numpy, scipy, sklearn; print('All required libraries installed successfully')"
+          python -c "import pandas, numpy, scipy, sklearn, bs4, requests; print('All required libraries installed successfully')"
 
-      - name: Generate 65,000 records and benchmark
+      - name: Generate and benchmark 65,000 finance records
         run: python main.py
 
-      - name: Run tests
+      - name: Run automated tests
         run: python -m pytest tests/ -v
+
+      - name: Check scraper configuration
+        run: |
+          python -c "import json; json.load(open('config.json', encoding='utf-8')); print('Configuration is valid')"
 
       - name: Security dependency audit
         run: |
