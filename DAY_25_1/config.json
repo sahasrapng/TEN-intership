@@ -1,0 +1,21 @@
+
+{
+    "data_file": "data/transactions.csv",
+    "records": 65000,
+    "random_seed": 42,
+    "currency_symbol": "₹",
+    "anomaly_contamination": 0.02,
+    "max_upload_mb": 25,
+    "date_format": "%Y-%m-%d",
+    "scraper": {
+        "target_urls": [],
+        "allowed_domains": [],
+        "max_records": 65000,
+        "timeout": 15,
+        "delay_seconds": 1,
+        "user_agent": "PersonalFinanceResearchBot/1.0",
+        "respect_robots": true,
+        "output_file": "data/portal_tables.csv",
+        "performance_file": "reports/scraper_performance.json"
+    }
+}
