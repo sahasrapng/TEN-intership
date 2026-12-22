@@ -1,0 +1,10 @@
+__pycache__/
+.pytest_cache/
+.venv/
+venv/
+.env
+*.pyc
+data/*.csv
+reports/*.json
+reports/*.png
+.DS_Store
