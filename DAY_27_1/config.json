@@ -1,0 +1,13 @@
+
+{
+  "records": 75000,
+  "random_seed": 42,
+  "data_dir": "data",
+  "output_dir": "reports",
+  "dataset_file": "personal_finance_75000.csv",
+  "metrics_file": "model_metrics.json",
+  "predictions_file": "predictions.csv",
+  "max_records": 1000000,
+  "test_size": 0.2,
+  "significance_note": "R-squared is evaluated on the held-out test set."
+}
