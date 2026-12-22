@@ -1,5 +1,5 @@
 
-name: Level 27 - Personal Finance Tracker
+name: Level 27 - Finance Feature Engineering
 
 on:
   push:
@@ -23,26 +23,22 @@ jobs:
         with:
           python-version: "3.11"
           cache: pip
-          cache-dependency-path: DAY_27/requirements.txt
+          cache-dependency-path: DAY_27_1/requirements.txt
 
       - name: Upgrade pip
         run: python -m pip install --upgrade pip
 
       - name: Install dependencies
-        working-directory: DAY_27
-        run: python -m pip install -r requirements.txt
+        run: python -m pip install -r DAY_27_1/requirements.txt
 
       - name: Run tests
-        working-directory: DAY_27
+        working-directory: DAY_27_1
         run: python -m pytest tests/ -v
 
-      - name: Security audit
-        working-directory: DAY_27
-        run: |
-          pip-audit -r requirements.txt --ignore-vuln CVE-2026-137940
+      - name: Compile project
+        working-directory: DAY_27_1
+        run: python -m compileall -q .
 
-      - name: Verify project files
-        working-directory: DAY_27
+      - name: Security audit
         run: |
-          python -m compileall -q .
-          echo "Project files compiled successfully."
+          pip-audit -r DAY_27_1/requirements.txt --ignore-vuln CVE-2026-137940
