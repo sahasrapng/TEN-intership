@@ -1,0 +1,11 @@
+{
+  "records": 75000,
+  "random_seed": 42,
+  "output_dir": "reports",
+  "data_dir": "data",
+  "dataset_file": "personal_finance_75000.csv",
+  "performance_file": "performance.json",
+  "max_records": 1000000,
+  "significance_level": 0.05,
+  "sample_size_for_plots": 10000
+}
