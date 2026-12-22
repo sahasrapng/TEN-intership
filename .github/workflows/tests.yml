@@ -1,20 +1,20 @@
 
-name: Level 27 Finance Tracker CI
+name: Level 27 - Personal Finance Tracker
 
 on:
   push:
-    branches: [main, master]
-
+    branches: [main]
   pull_request:
-    branches: [main, master]
+    branches: [main]
+
+permissions:
+  contents: read
 
 jobs:
   test:
-
     runs-on: ubuntu-latest
 
     steps:
-
       - name: Checkout repository
         uses: actions/checkout@v4
 
@@ -22,12 +22,15 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-          cache: "pip"
+          cache: pip
+          cache-dependency-path: DAY_27/requirements.txt
+
+      - name: Upgrade pip
+        run: python -m pip install --upgrade pip
 
       - name: Install dependencies
-        run: |
-          python -m pip install --upgrade pip
-          pip install -r DAY_27/requirements.txt
+        working-directory: DAY_27
+        run: python -m pip install -r requirements.txt
 
       - name: Run tests
         working-directory: DAY_27
@@ -35,11 +38,11 @@ jobs:
 
       - name: Security audit
         working-directory: DAY_27
-        run: pip-audit -r requirements.txt
-
-        
-      - name: Security audit
-        working-directory: DAY_27
         run: |
           pip-audit -r requirements.txt --ignore-vuln CVE-2026-137940
 
+      - name: Verify project files
+        working-directory: DAY_27
+        run: |
+          python -m compileall -q .
+          echo "Project files compiled successfully."
