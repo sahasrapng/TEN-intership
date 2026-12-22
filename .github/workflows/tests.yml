@@ -36,3 +36,10 @@ jobs:
       - name: Security audit
         working-directory: DAY_27
         run: pip-audit -r requirements.txt
+
+        
+      - name: Security audit
+        working-directory: DAY_27
+        run: |
+          pip-audit -r requirements.txt --ignore-vuln CVE-2026-137940
+
