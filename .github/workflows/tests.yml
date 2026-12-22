@@ -31,9 +31,13 @@ jobs:
       - name: Install dependencies
         run: python -m pip install -r DAY_27_1/requirements.txt
 
-      - name: Run tests
+      - name: Run automated tests
         working-directory: DAY_27_1
         run: python -m pytest tests/ -v
+
+      - name: Run 75,000 record pipeline
+        working-directory: DAY_27_1
+        run: python main.py
 
       - name: Compile project
         working-directory: DAY_27_1
@@ -42,3 +46,13 @@ jobs:
       - name: Security audit
         run: |
           pip-audit -r DAY_27_1/requirements.txt --ignore-vuln CVE-2026-137940
+
+      - name: Upload project reports
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: level27-reports
+          path: |
+            DAY_27_1/reports/
+            DAY_27_1/data/personal_finance_75000.csv
+          if-no-files-found: error
