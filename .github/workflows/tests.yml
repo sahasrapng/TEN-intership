@@ -1,26 +1,20 @@
 
-name: Personal Finance Tracker Level 26.1 CI
+name: Level 27 Finance Tracker CI
 
 on:
   push:
     branches: [main, master]
+
   pull_request:
     branches: [main, master]
-  workflow_dispatch:
-
-permissions:
-  contents: read
 
 jobs:
   test:
-    name: SQL Joins and Performance Tests
+
     runs-on: ubuntu-latest
 
-    defaults:
-      run:
-        working-directory: DAY_26_1
-
     steps:
+
       - name: Checkout repository
         uses: actions/checkout@v4
 
@@ -28,31 +22,17 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-          cache: pip
-          cache-dependency-path: DAY_26_1/requirements.txt
-
-      - name: Upgrade pip
-        run: python -m pip install --upgrade pip
+          cache: "pip"
 
       - name: Install dependencies
-        run: python -m pip install -r requirements.txt
-
-      - name: Verify dependencies and SQLite version
         run: |
-          python -c "import pandas, numpy, streamlit, plotly; print('Dependencies verified')"
-          python -c "import sqlite3; print('SQLite:', sqlite3.sqlite_version); assert sqlite3.sqlite_version_info >= (3, 39, 0), 'SQLite 3.39.0 or newer is required'"
+          python -m pip install --upgrade pip
+          pip install -r DAY_27/requirements.txt
 
-      - name: Validate configuration
-        run: |
-          python -c "import json; json.load(open('config.json', encoding='utf-8')); print('Configuration valid')"
-
-      - name: Generate database and benchmark 70,000 records
-        run: python main.py
-
-      - name: Run automated tests
+      - name: Run tests
+        working-directory: DAY_27
         run: python -m pytest tests/ -v
 
-      - name: Security dependency audit
-        run: |
-          python -m pip install pip-audit
-          pip-audit -r requirements.txt
+      - name: Security audit
+        working-directory: DAY_27
+        run: pip-audit -r requirements.txt
