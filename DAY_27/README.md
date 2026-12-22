@@ -90,6 +90,18 @@ Actual timing depends on the system.
 
 ## Design Trade-offs
 
+
+## Security Audit Note
+
+- pytest vulnerability: Resolved by upgrading to pytest 9.0.3 or later.
+- Pillow vulnerability: CVE-2026-137940.
+- Installed Pillow version: 13.0.0.
+- Status: Upstream fix merged, but fixed PyPI release not yet available.
+- The affected functionality is Pillow ImageMath integer division/modulo.
+- This project does not intentionally use Pillow ImageMath.
+- Recheck the dependency when Pillow 13.1.0 or later becomes available.
+
+
 - Plot sampling improves dashboard responsiveness.
 - Statistical calculations use the complete dataset.
 - Synthetic data makes testing reproducible.
