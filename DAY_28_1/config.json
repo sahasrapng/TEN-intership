@@ -1,0 +1,10 @@
+{
+  "records": 80000,
+  "random_state": 42,
+  "start_date": "2024-01-01",
+  "end_date": "2026-12-31",
+  "data_dir": "data",
+  "output_dir": "reports",
+  "data_file": "historical_sales.csv",
+  "metrics_file": "runtime_metrics.json"
+}
