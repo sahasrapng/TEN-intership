@@ -1,0 +1,12 @@
+
+{
+  "records": 80000,
+  "random_state": 42,
+  "min_clusters": 2,
+  "max_clusters": 8,
+  "silhouette_sample_size": 4000,
+  "batch_size": 2048,
+  "max_iter": 100,
+  "output_dir": "reports",
+  "data_dir": "data"
+}
