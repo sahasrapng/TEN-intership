@@ -1,9 +1,10 @@
 
-name: Level 27 - Finance Feature Engineering
+name: Level 28 - Customer Segmentation
 
 on:
   push:
     branches: [main]
+
   pull_request:
     branches: [main]
 
@@ -23,36 +24,14 @@ jobs:
         with:
           python-version: "3.11"
           cache: pip
-          cache-dependency-path: DAY_27_1/requirements.txt
-
-      - name: Upgrade pip
-        run: python -m pip install --upgrade pip
 
       - name: Install dependencies
-        run: python -m pip install -r DAY_27_1/requirements.txt
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
 
-      - name: Run automated tests
-        working-directory: DAY_27_1
+      - name: Run tests
         run: python -m pytest tests/ -v
 
-      - name: Run 75,000 record pipeline
-        working-directory: DAY_27_1
-        run: python main.py
-
-      - name: Compile project
-        working-directory: DAY_27_1
-        run: python -m compileall -q .
-
       - name: Security audit
-        run: |
-          pip-audit -r DAY_27_1/requirements.txt --ignore-vuln CVE-2026-137940
-
-      - name: Upload project reports
-        if: success()
-        uses: actions/upload-artifact@v4
-        with:
-          name: level27-reports
-          path: |
-            DAY_27_1/reports/
-            DAY_27_1/data/personal_finance_75000.csv
-          if-no-files-found: error
+        run: pip-audit -r requirements.txt
