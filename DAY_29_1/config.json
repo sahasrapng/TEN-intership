@@ -1,0 +1,9 @@
+{
+    "record_limit": 85000,
+    "request_timeout": 15,
+    "request_delay": 2,
+    "user_agent": "JobBoardResearchBot/1.0",
+    "target_urls": [],
+    "output_file": "data/scraped_jobs.csv",
+    "performance_file": "reports/performance.json"
+}
