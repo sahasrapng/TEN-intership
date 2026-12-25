@@ -142,10 +142,10 @@ def generate_applications(cursor, config):
 
         for application_id in range(start, end):
             job_id = (
-                jobs + application_id
-                if application_id % 200 == 0
-                else ((application_id - 1) % jobs) + 1
-            )
+    jobs + application_id
+    if application_id % 200 == 0
+    else ((application_id - 1) % jobs) + 1
+)
 
             rows.append((
                 application_id,
