@@ -1,0 +1,61 @@
+
+import pandas as pd
+
+
+def generate_data(config):
+    records = int(config.get("records", 85000))
+
+    if records <= 0:
+        raise ValueError("Records must be positive")
+
+    locations = [
+        "Hyderabad", "Bangalore", "Chennai",
+        "Mumbai", "Delhi", "Pune"
+    ]
+
+    titles = [
+        "Data Analyst", "Data Scientist",
+        "Python Developer", "Software Engineer",
+        "Business Analyst"
+    ]
+
+    industries = [
+        "Technology", "Finance", "Healthcare",
+        "Education", "Retail"
+    ]
+
+    df = pd.DataFrame({
+        "job_id": range(1, records + 1),
+        "company_id": [
+            ((i - 1) % 1000) + 1
+            for i in range(1, records + 1)
+        ],
+        "job_title": [
+            titles[i % len(titles)]
+            for i in range(records)
+        ],
+        "location": [
+            locations[i % len(locations)]
+            for i in range(records)
+        ],
+        "industry": [
+            industries[i % len(industries)]
+            for i in range(records)
+        ],
+        "salary": [
+            30000 + (i % 15) * 5000
+            for i in range(records)
+        ],
+        "experience": [
+            i % 10 for i in range(records)
+        ],
+        "status": [
+            "Active" if i % 5 else "Closed"
+            for i in range(records)
+        ]
+    })
+
+    df.loc[df.index % 100 == 0, "salary"] = None
+    df.loc[df.index % 150 == 0, "location"] = None
+
+    return df
