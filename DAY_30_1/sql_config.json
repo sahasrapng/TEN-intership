@@ -1,10 +1,10 @@
+
 {
-    "database": "data/job_board.db",
-    "jobs_records": 1000000,
-    "applications_records": 2000000,
-    "companies_records": 100000,
-    "benchmark_records": 90000,
-    "batch_size": 10000,
-    "random_seed": 42,
-    "performance_file": "data/sql_performance.json"
+  "database": "data/job_board.db",
+  "jobs_records": 90000,
+  "applications_records": 180000,
+  "companies_records": 1000,
+  "benchmark_records": 50000,
+  "batch_size": 5000,
+  "performance_file": "data/sql_performance.json"
 }
