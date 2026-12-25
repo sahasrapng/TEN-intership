@@ -3,7 +3,6 @@ import time
 from pathlib import Path
 
 import pandas as pd
-from src.cleaner import clean_data
 
 
 BASE_DIR = Path(__file__).resolve().parent.parent
