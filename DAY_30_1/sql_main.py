@@ -1,31 +1,31 @@
+
 import argparse
-import sys
+from pathlib import Path
+
 from src.sql_pipeline import run_sql_pipeline
 
 
 def main():
     parser = argparse.ArgumentParser(
-        description="Job Board Platform SQL Join Benchmark"
+        description="Run the Job Board SQL pipeline."
     )
 
     parser.add_argument(
         "--config",
         default="sql_config.json",
-        help="Path to SQL configuration file"
+        help="Path to SQL configuration file."
     )
 
     args = parser.parse_args()
 
-    try:
-        run_sql_pipeline(args.config)
+    config_path = Path(args.config)
 
-    except (ValueError, TypeError, FileNotFoundError) as error:
-        print(f"Input error: {error}")
-        sys.exit(1)
+    if not config_path.exists():
+        raise FileNotFoundError(
+            f"Configuration file not found: {config_path}"
+        )
 
-    except Exception as error:
-        print(f"Pipeline failed: {error}")
-        sys.exit(1)
+    run_sql_pipeline(str(config_path))
 
 
 if __name__ == "__main__":
