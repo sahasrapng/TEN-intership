@@ -1,5 +1,4 @@
-
-name: Level 30 - Job Board Data Cleaning
+name: Level 30 - Job Board Platform
 
 on:
   push:
@@ -36,13 +35,17 @@ jobs:
       - name: Security audit
         run: pip-audit -r requirements.txt
 
-      - name: Run tests
+      - name: Run all automated tests
         run: python -m pytest tests/ -v
 
-      - name: Run 90,000 record pipeline
+      - name: Run data cleaning pipeline
         run: python main.py
+
+      - name: Run SQL join benchmark
+        run: python sql_main.py --config sql_ci_config.json
 
       - name: Verify outputs
         run: |
           test -f data/processed_jobs.csv
           test -f data/performance.json
+          test -f data/sql_ci_performance.json
