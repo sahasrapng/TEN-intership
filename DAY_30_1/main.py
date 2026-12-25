@@ -1,4 +1,4 @@
-from src.sql_pipeline import run_sql_pipeline
+from src.pipeline import run_pipeline
 
 if __name__ == "__main__":
-    run_sql_pipeline()
+    run_pipeline()
