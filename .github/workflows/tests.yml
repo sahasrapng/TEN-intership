@@ -1,11 +1,12 @@
-```yaml
 name: Level 30 - Job Board Platform
 
 on:
   push:
-    branches: [main]
+    branches:
+      - main
   pull_request:
-    branches: [main]
+    branches:
+      - main
 
 permissions:
   contents: read
@@ -52,4 +53,3 @@ jobs:
           test -f data/processed_jobs.csv
           test -f data/performance.json
           test -f data/sql_ci_performance.json
-```
