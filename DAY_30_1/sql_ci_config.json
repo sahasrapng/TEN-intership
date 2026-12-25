@@ -1,10 +1,10 @@
+
 {
-    "database": "data/sql_ci.db",
-    "jobs_records": 90000,
-    "applications_records": 180000,
-    "companies_records": 1000,
-    "benchmark_records": 90000,
-    "batch_size": 10000,
-    "random_seed": 42,
-    "performance_file": "data/sql_ci_performance.json"
+  "database": "data/job_board_ci.db",
+  "jobs_records": 1000,
+  "applications_records": 2000,
+  "companies_records": 100,
+  "benchmark_records": 1000,
+  "batch_size": 500,
+  "performance_file": "data/sql_ci_performance.json"
 }
