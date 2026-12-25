@@ -1,3 +1,4 @@
+
 name: Level 30 - Job Board Platform
 
 on:
@@ -38,19 +39,23 @@ jobs:
 
       - name: Run automated tests
         working-directory: DAY_30_1
-        run: python -m pytest tests/ -v
+        run: |
+          python -m pytest tests/ -v
 
       - name: Run data cleaning pipeline
         working-directory: DAY_30_1
-        run: python main.py
+        run: |
+          python main.py
 
       - name: Run SQL join benchmark
         working-directory: DAY_30_1
-        run: python sql_main.py --config sql_ci_config.json
+        run: |
+          python sql_main.py --config sql_ci_config.json
 
-      - name: Verify outputs
+      - name: Verify generated outputs
         working-directory: DAY_30_1
         run: |
           test -f data/processed_jobs.csv
           test -f data/performance.json
           test -f data/sql_ci_performance.json
+          test -f data/job_board_ci.db
