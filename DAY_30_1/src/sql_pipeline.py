@@ -7,16 +7,6 @@ from pathlib import Path
 from src.sql_database import create_database
 
 
-COMPANIES = [
-    ("Google", "Technology"),
-    ("Microsoft", "Technology"),
-    ("Amazon", "E-commerce"),
-    ("Infosys", "IT Services"),
-    ("TCS", "IT Services"),
-    ("Accenture", "Consulting"),
-    ("Deloitte", "Consulting")
-]
-
 TITLES = [
     "Data Analyst",
     "Data Scientist",
@@ -63,7 +53,11 @@ def validate_config(config):
         "benchmark_records",
         "batch_size"
     ]:
-        if not isinstance(config[key], int) or config[key] <= 0:
+        if (
+            not isinstance(config[key], int)
+            or isinstance(config[key], bool)
+            or config[key] <= 0
+        ):
             raise ValueError(f"Invalid value for {key}")
 
     if config["benchmark_records"] > config["applications_records"]:
@@ -141,11 +135,11 @@ def generate_applications(cursor, config):
         rows = []
 
         for application_id in range(start, end):
-            job_id = (
-    jobs + application_id
-    if application_id % 200 == 0
-    else ((application_id - 1) % jobs) + 1
-)
+            job_id = ((application_id - 1) % jobs) + 1
+
+            # Add unmatched applications for OUTER JOIN testing.
+            if application_id % 200 == 0 or job_id % 100 == 0:
+                job_id = jobs + application_id
 
             rows.append((
                 application_id,
@@ -244,29 +238,24 @@ def run_sql_pipeline(config_path="sql_config.json"):
 
     try:
         connection = create_database(config["database"])
-
         cursor = connection.cursor()
 
-        # Reset existing test data.
         cursor.executescript("""
             DELETE FROM applications;
             DELETE FROM jobs;
             DELETE FROM companies;
         """)
 
-        # Generate large relational datasets.
         generate_companies(
             cursor,
             config["companies_records"]
         )
 
         generate_jobs(cursor, config)
-
         generate_applications(cursor, config)
 
         connection.commit()
 
-        # Execute SQL join benchmarks.
         join_results = execute_join_benchmarks(
             connection,
             config["benchmark_records"]
@@ -292,7 +281,8 @@ def run_sql_pipeline(config_path="sql_config.json"):
 
         report_path = Path(config["performance_file"])
         report_path.parent.mkdir(
-            parents=True, exist_ok=True
+            parents=True,
+            exist_ok=True
         )
 
         with report_path.open("w", encoding="utf-8") as file:
@@ -301,32 +291,21 @@ def run_sql_pipeline(config_path="sql_config.json"):
         print("\nLEVEL 30 SQL PIPELINE COMPLETED")
         print("=" * 45)
 
-        print(
-            f"Jobs: {config['jobs_records']:,}"
-        )
-        print(
-            f"Applications: {config['applications_records']:,}"
-        )
-        print(
-            f"Companies: {config['companies_records']:,}"
-        )
+        print(f"Jobs: {config['jobs_records']:,}")
+        print(f"Applications: {config['applications_records']:,}")
+        print(f"Companies: {config['companies_records']:,}")
 
         for name, result in join_results.items():
             print(
-                f"{name}: "
-                f"{result['result_rows']:,} rows | "
+                f"{name}: {result['result_rows']:,} rows | "
                 f"{result['execution_time_seconds']} seconds"
             )
 
-        print(
-            f"Total execution time: {total_time:.3f} seconds"
-        )
-
+        print(f"Total execution time: {total_time:.3f} seconds")
         print(
             f"Peak traced memory: "
             f"{peak_memory / (1024 ** 2):.2f} MB"
         )
-
         print(f"Report saved: {report_path}")
 
         return report
