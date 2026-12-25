@@ -1,50 +1,47 @@
-import sqlite3
-from pathlib import Path
+
+import pandas as pd
 
 
-def create_database(database_path):
-    path = Path(database_path)
-    path.parent.mkdir(parents=True, exist_ok=True)
+def generate_data(config):
+    records = int(config.get("records", 85000))
 
-    connection = sqlite3.connect(path)
+    if records <= 0:
+        raise ValueError("records must be positive")
 
-    connection.execute("PRAGMA foreign_keys = ON")
-    connection.execute("PRAGMA journal_mode = WAL")
-    connection.execute("PRAGMA synchronous = NORMAL")
+    locations = [
+        "Hyderabad", "Bangalore", "Chennai",
+        "Mumbai", "Delhi", "Pune"
+    ]
 
-    connection.executescript("""
-        CREATE TABLE IF NOT EXISTS companies (
-            company_id INTEGER PRIMARY KEY,
-            company_name TEXT NOT NULL,
-            industry TEXT NOT NULL
-        );
+    titles = [
+        "Data Analyst", "Data Scientist",
+        "Python Developer", "Software Engineer",
+        "Business Analyst"
+    ]
 
-        CREATE TABLE IF NOT EXISTS jobs (
-            job_id INTEGER PRIMARY KEY,
-            company_id INTEGER NOT NULL,
-            job_title TEXT NOT NULL,
-            location TEXT NOT NULL,
-            salary INTEGER NOT NULL,
-            FOREIGN KEY (company_id)
-                REFERENCES companies(company_id)
-        );
+    industries = [
+        "Technology", "Finance", "Healthcare",
+        "Education", "Retail"
+    ]
 
-        CREATE TABLE IF NOT EXISTS applications (
-            application_id INTEGER PRIMARY KEY,
-            job_id INTEGER NOT NULL,
-            applicant_name TEXT NOT NULL,
-            application_status TEXT NOT NULL
-        );
+    data = []
 
-        CREATE INDEX IF NOT EXISTS idx_jobs_company
-        ON jobs(company_id);
+    for job_id in range(1, records + 1):
+        data.append({
+            "job_id": job_id,
+            "company_id": ((job_id - 1) % 1000) + 1,
+            "job_title": titles[job_id % len(titles)],
+            "location": locations[job_id % len(locations)],
+            "industry": industries[job_id % len(industries)],
+            "salary": 30000 + (job_id % 15) * 5000,
+            "experience": job_id % 10,
+            "status": "Active" if job_id % 5 else "Closed"
+        })
 
-        CREATE INDEX IF NOT EXISTS idx_applications_job
-        ON applications(job_id);
+    df = pd.DataFrame(data)
 
-        CREATE INDEX IF NOT EXISTS idx_applications_status
-        ON applications(application_status);
-    """)
+    # Introduce missing values for cleaning tests.
+    df.loc[df.index % 100 == 0, "salary"] = None
+    df.loc[df.index % 150 == 0, "location"] = None
 
-    connection.commit()
-    return connection
+    return df
