@@ -3,8 +3,6 @@ import time
 from pathlib import Path
 
 import pandas as pd
-
-from src.data_generator import generate_data
 from src.cleaner import clean_data
 
 
