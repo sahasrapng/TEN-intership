@@ -5,10 +5,6 @@ from pathlib import Path
 
 import pandas as pd
 
-from src.data_generator import generate_data
-from src.cleaner import clean_data
-
-
 BASE_DIR = Path(__file__).resolve().parent.parent
 DATA_DIR = BASE_DIR / "data"
 
