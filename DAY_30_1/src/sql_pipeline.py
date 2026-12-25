@@ -1,367 +1,106 @@
 
 import json
-import sqlite3
 import time
 from pathlib import Path
 
+import pandas as pd
 
-def validate_config(config):
-    required = [
-        "database",
-        "jobs_records",
-        "applications_records",
-        "companies_records",
-        "benchmark_records",
-        "batch_size",
-        "performance_file"
-    ]
+from src.data_generator import generate_data
+from src.cleaner import clean_data
 
-    if not isinstance(config, dict):
-        raise ValueError("Configuration must be a dictionary")
 
-    for key in required:
-        if key not in config:
-            raise ValueError(f"Missing configuration: {key}")
+BASE_DIR = Path(__file__).resolve().parent.parent
+DATA_DIR = BASE_DIR / "data"
 
-    for key in [
-        "jobs_records",
-        "applications_records",
-        "companies_records",
-        "benchmark_records",
-        "batch_size"
-    ]:
-        value = config[key]
 
-        if isinstance(value, bool) or not isinstance(value, int):
-            raise ValueError(f"{key} must be an integer")
+def run_pipeline(config_path=None):
+    if config_path is None:
+        config_path = BASE_DIR / "config.json"
+    else:
+        config_path = Path(config_path)
 
-        if value <= 0:
-            raise ValueError(f"{key} must be positive")
-
-    if config["benchmark_records"] > config["applications_records"]:
-        raise ValueError(
-            "Benchmark records cannot exceed application records"
-        )
-
-    if config["benchmark_records"] > config["jobs_records"]:
-        raise ValueError(
-            "Benchmark records cannot exceed job records"
-        )
-
-    return True
-
-
-def _columns(cursor, table):
-    cursor.execute(f"PRAGMA table_info({table})")
-    return [row[1] for row in cursor.fetchall()]
-
-
-def _insert_records(cursor, table, records):
-    if not records:
-        return
-
-    columns = list(records[0].keys())
-    placeholders = ", ".join(["?"] * len(columns))
-    column_names = ", ".join(columns)
-
-    query = (
-        f"INSERT INTO {table} ({column_names}) "
-        f"VALUES ({placeholders})"
-    )
-
-    cursor.executemany(
-        query,
-        [
-            tuple(record[column] for column in columns)
-            for record in records
-        ]
-    )
-
-
-def generate_companies(cursor, count):
-    columns = _columns(cursor, "companies")
-
-    records = []
-
-    for company_id in range(1, count + 1):
-        values = {}
-
-        for column in columns:
-            name = column.lower()
-
-            if name in ("company_id", "id"):
-                values[column] = company_id
-            elif "name" in name:
-                values[column] = f"Company {company_id}"
-            elif "industry" in name:
-                values[column] = [
-                    "Technology", "Finance", "Healthcare",
-                    "Education", "Retail"
-                ][company_id % 5]
-            elif "location" in name or "city" in name:
-                values[column] = [
-                    "Hyderabad", "Bangalore", "Chennai",
-                    "Mumbai", "Delhi"
-                ][company_id % 5]
-            elif "website" in name:
-                values[column] = f"https://company{company_id}.example"
-            elif "email" in name:
-                values[column] = f"hr{company_id}@example.com"
-            else:
-                values[column] = f"Company data {company_id}"
-
-        records.append(values)
-
-    _insert_records(cursor, "companies", records)
-
-    cursor.execute("""
-        CREATE INDEX IF NOT EXISTS idx_jobs_company
-        ON jobs(company_id)
-    """)
-
-
-def generate_jobs(cursor, config):
-    count = config["jobs_records"]
-    companies = config["companies_records"]
-    batch_size = config["batch_size"]
-
-    columns = _columns(cursor, "jobs")
-
-    batch = []
-
-    for job_id in range(1, count + 1):
-        company_id = ((job_id - 1) % companies) + 1
-        values = {}
-
-        for column in columns:
-            name = column.lower()
-
-            if name in ("job_id", "id"):
-                values[column] = job_id
-            elif name == "company_id":
-                values[column] = company_id
-            elif "title" in name or "position" in name:
-                values[column] = [
-                    "Data Analyst",
-                    "Data Scientist",
-                    "Python Developer",
-                    "Software Engineer",
-                    "Business Analyst"
-                ][job_id % 5]
-            elif "location" in name or "city" in name:
-                values[column] = [
-                    "Hyderabad", "Bangalore", "Chennai",
-                    "Mumbai", "Delhi"
-                ][job_id % 5]
-            elif "salary" in name:
-                values[column] = 30000 + (job_id % 10) * 5000
-            elif "description" in name:
-                values[column] = f"Job description {job_id}"
-            elif "status" in name:
-                values[column] = "Active"
-            elif "date" in name:
-                values[column] = "2026-01-01"
-            else:
-                values[column] = f"Job data {job_id}"
-
-        batch.append(values)
-
-        if len(batch) >= batch_size:
-            _insert_records(cursor, "jobs", batch)
-            batch.clear()
-
-    if batch:
-        _insert_records(cursor, "jobs", batch)
-
-    cursor.execute("""
-        CREATE INDEX IF NOT EXISTS idx_jobs_company
-        ON jobs(company_id)
-    """)
-
-
-def generate_applications(cursor, config):
-    count = config["applications_records"]
-    jobs = config["jobs_records"]
-    batch_size = config["batch_size"]
-
-    columns = _columns(cursor, "applications")
-
-    batch = []
-
-    for application_id in range(1, count + 1):
-        job_id = ((application_id - 1) % jobs) + 1
-
-        # Deliberately create unmatched applications for join testing.
-        if application_id % 200 == 0 or job_id % 100 == 0:
-            job_id = jobs + application_id
-
-        values = {}
-
-        for column in columns:
-            name = column.lower()
-
-            if name in ("application_id", "id"):
-                values[column] = application_id
-            elif name == "job_id":
-                values[column] = job_id
-            elif "name" in name:
-                values[column] = f"Applicant {application_id}"
-            elif "email" in name:
-                values[column] = f"applicant{application_id}@example.com"
-            elif "status" in name:
-                values[column] = [
-                    "Pending", "Accepted", "Rejected"
-                ][application_id % 3]
-            elif "date" in name:
-                values[column] = "2026-01-15"
-            else:
-                values[column] = f"Application data {application_id}"
-
-        batch.append(values)
-
-        if len(batch) >= batch_size:
-            _insert_records(cursor, "applications", batch)
-            batch.clear()
-
-    if batch:
-        _insert_records(cursor, "applications", batch)
-
-    cursor.execute("""
-        CREATE INDEX IF NOT EXISTS idx_applications_job
-        ON applications(job_id)
-    """)
-
-
-def execute_join_benchmarks(connection, benchmark_records):
-    queries = {
-        "inner_join": """
-            SELECT COUNT(*)
-            FROM jobs j
-            INNER JOIN applications a
-            ON j.job_id = a.job_id
-            WHERE a.application_id <= ?
-        """,
-
-        "left_join": """
-            SELECT COUNT(*)
-            FROM jobs j
-            LEFT JOIN applications a
-            ON j.job_id = a.job_id
-            AND a.application_id <= ?
-        """,
-
-        "right_join": """
-            SELECT COUNT(*)
-            FROM applications a
-            LEFT JOIN jobs j
-            ON a.job_id = j.job_id
-            WHERE a.application_id <= ?
-        """,
-
-        "full_outer_join": """
-            SELECT COUNT(*)
-            FROM jobs j
-            FULL OUTER JOIN applications a
-            ON j.job_id = a.job_id
-            AND a.application_id <= ?
-        """
-    }
-
-    results = {}
-
-    for name, query in queries.items():
-        start = time.perf_counter()
-
-        result = connection.execute(
-            query, (benchmark_records,)
-        ).fetchone()[0]
-
-        elapsed = time.perf_counter() - start
-
-        results[name] = {
-            "result_rows": int(result),
-            "execution_time_seconds": round(elapsed, 6)
-        }
-
-    return results
-
-
-def run_sql_pipeline(config_path="sql_config.json"):
-    base_dir = Path(__file__).resolve().parent.parent
-
-    config_path = Path(config_path)
-
-    if not config_path.is_absolute():
-        config_path = base_dir / config_path
+        if not config_path.is_absolute():
+            config_path = BASE_DIR / config_path
 
     if not config_path.exists():
         raise FileNotFoundError(
-            f"Configuration not found: {config_path}"
+            f"Configuration file not found: {config_path}"
         )
 
     with config_path.open("r", encoding="utf-8") as file:
         config = json.load(file)
 
-    validate_config(config)
+    required = ["input_file", "output_file", "fill_method"]
 
-    database_path = base_dir / config["database"]
-    database_path.parent.mkdir(parents=True, exist_ok=True)
+    for key in required:
+        if key not in config:
+            raise ValueError(f"Missing configuration: {key}")
 
-    from src.sql_database import create_database
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
 
-    connection = create_database(database_path)
+    start_time = time.perf_counter()
 
-    try:
-        cursor = connection.cursor()
+    input_path = DATA_DIR / config["input_file"]
+    output_path = DATA_DIR / config["output_file"]
 
-        cursor.execute("DELETE FROM applications")
-        cursor.execute("DELETE FROM jobs")
-        cursor.execute("DELETE FROM companies")
+    if not input_path.exists():
+        print("Generating job records...")
 
-        start = time.perf_counter()
+        generated_data = generate_data(config)
+        generated_data.to_csv(input_path, index=False)
 
-        generate_companies(
-            cursor, config["companies_records"]
-        )
+    print("Loading dataset...")
+    data = pd.read_csv(input_path)
 
-        generate_jobs(cursor, config)
-        generate_applications(cursor, config)
+    if data.empty:
+        raise ValueError("Input dataset is empty")
 
-        connection.commit()
+    print(f"Input records: {len(data):,}")
 
-        generation_time = time.perf_counter() - start
+    print("Cleaning dataset...")
 
-        benchmark_results = execute_join_benchmarks(
-            connection,
-            config["benchmark_records"]
-        )
+    cleaned_data = clean_data(
+        data,
+        fill_method=config["fill_method"]
+    )
 
-        report = {
-            "jobs_records": config["jobs_records"],
-            "applications_records": config["applications_records"],
-            "companies_records": config["companies_records"],
-            "benchmark_records": config["benchmark_records"],
-            "generation_time_seconds": round(generation_time, 3),
-            "total_execution_time_seconds": round(
-                time.perf_counter() - start, 3
-            ),
-            "join_benchmarks": benchmark_results
-        }
+    if cleaned_data.empty:
+        raise ValueError("Cleaned dataset is empty")
 
-        report_path = base_dir / config["performance_file"]
-        report_path.parent.mkdir(parents=True, exist_ok=True)
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    cleaned_data.to_csv(output_path, index=False)
 
-        with report_path.open("w", encoding="utf-8") as file:
-            json.dump(report, file, indent=4)
+    elapsed = time.perf_counter() - start_time
 
-        print("SQL PIPELINE COMPLETED")
-        print("=" * 40)
-        print(f"Jobs: {config['jobs_records']:,}")
-        print(f"Applications: {config['applications_records']:,}")
-        print(f"Companies: {config['companies_records']:,}")
-        print(f"Report: {report_path}")
+    report = {
+        "input_records": len(data),
+        "output_records": len(cleaned_data),
+        "missing_values_before": int(
+            data.isnull().sum().sum()
+        ),
+        "missing_values_after": int(
+            cleaned_data.isnull().sum().sum()
+        ),
+        "duplicates_before": int(data.duplicated().sum()),
+        "duplicates_after": int(
+            cleaned_data.duplicated().sum()
+        ),
+        "execution_time_seconds": round(elapsed, 3),
+        "output_file": str(output_path.relative_to(BASE_DIR))
+    }
 
-        return report
+    report_path = DATA_DIR / "performance.json"
 
-    finally:
-        connection.close()
+    with report_path.open("w", encoding="utf-8") as file:
+        json.dump(report, file, indent=4)
+
+    print("\nDATA CLEANING PIPELINE COMPLETED")
+    print("=" * 40)
+    print(f"Records processed: {len(data):,}")
+    print(f"Records cleaned: {len(cleaned_data):,}")
+    print(f"Missing values remaining: {report['missing_values_after']}")
+    print(f"Execution time: {elapsed:.3f} seconds")
+    print(f"Output: {output_path}")
+    print(f"Report: {report_path}")
+
+    return report
