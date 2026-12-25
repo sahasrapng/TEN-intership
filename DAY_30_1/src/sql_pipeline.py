@@ -7,13 +7,9 @@ from pathlib import Path
 
 def validate_config(config):
     required = [
-        "database",
-        "jobs_records",
-        "applications_records",
-        "companies_records",
-        "benchmark_records",
-        "batch_size",
-        "performance_file"
+        "database", "jobs_records", "applications_records",
+        "companies_records", "benchmark_records",
+        "batch_size", "performance_file"
     ]
 
     for key in required:
@@ -26,52 +22,43 @@ def validate_config(config):
             raise ValueError(f"{key} must be a positive integer")
 
     if config["benchmark_records"] > config["jobs_records"]:
-        raise ValueError("benchmark_records cannot exceed jobs_records")
+        raise ValueError("Benchmark exceeds job records")
 
     if config["benchmark_records"] > config["applications_records"]:
-        raise ValueError(
-            "benchmark_records cannot exceed applications_records"
-        )
+        raise ValueError("Benchmark exceeds application records")
 
     return config
 
 
 def generate_companies(cursor, count):
-    industries = [
-        "Technology", "Finance", "Healthcare",
-        "Education", "Retail"
-    ]
-
-    rows = [
-        (i, f"Company {i}", industries[i % len(industries)])
-        for i in range(1, count + 1)
-    ]
+    industries = ["Technology", "Finance", "Healthcare", "Education", "Retail"]
 
     cursor.executemany(
         """
         INSERT INTO companies (company_id, company_name, industry)
         VALUES (?, ?, ?)
         """,
-        rows
+        [
+            (i, f"Company {i}", industries[i % len(industries)])
+            for i in range(1, count + 1)
+        ]
     )
 
 
 def generate_jobs(cursor, config):
-    count = config["jobs_records"]
-    batch_size = config["batch_size"]
-
     titles = [
         "Data Analyst", "Data Scientist",
         "Python Developer", "Software Engineer",
         "Business Analyst"
     ]
-
     locations = [
         "Hyderabad", "Bangalore", "Chennai",
         "Mumbai", "Delhi", "Pune"
     ]
 
     batch = []
+    count = config["jobs_records"]
+    batch_size = config["batch_size"]
 
     for job_id in range(1, count + 1):
         company_id = ((job_id - 1) % config["companies_records"]) + 1
@@ -107,17 +94,15 @@ def generate_jobs(cursor, config):
 
 
 def generate_applications(cursor, config):
+    statuses = ["Applied", "Shortlisted", "Rejected", "Selected"]
+    batch = []
     count = config["applications_records"]
     jobs_count = config["jobs_records"]
     batch_size = config["batch_size"]
 
-    statuses = ["Applied", "Shortlisted", "Rejected", "Selected"]
-    batch = []
-
     for application_id in range(1, count + 1):
         job_id = ((application_id - 1) % jobs_count) + 1
 
-        # Include unmatched applications for outer-join testing.
         if application_id % 100 == 0:
             job_id = jobs_count + application_id
 
@@ -153,8 +138,7 @@ def generate_applications(cursor, config):
 def execute_join_benchmarks(connection, benchmark_records):
     queries = {
         "inner_join": """
-            SELECT COUNT(*)
-            FROM (
+            SELECT COUNT(*) FROM (
                 SELECT j.job_id
                 FROM jobs j
                 INNER JOIN applications a ON j.job_id = a.job_id
@@ -162,8 +146,7 @@ def execute_join_benchmarks(connection, benchmark_records):
             )
         """,
         "left_join": """
-            SELECT COUNT(*)
-            FROM (
+            SELECT COUNT(*) FROM (
                 SELECT j.job_id
                 FROM jobs j
                 LEFT JOIN applications a ON j.job_id = a.job_id
@@ -171,8 +154,7 @@ def execute_join_benchmarks(connection, benchmark_records):
             )
         """,
         "right_join": """
-            SELECT COUNT(*)
-            FROM (
+            SELECT COUNT(*) FROM (
                 SELECT a.application_id
                 FROM applications a
                 LEFT JOIN jobs j ON a.job_id = j.job_id
@@ -180,8 +162,7 @@ def execute_join_benchmarks(connection, benchmark_records):
             )
         """,
         "full_outer_join": """
-            SELECT COUNT(*)
-            FROM (
+            SELECT COUNT(*) FROM (
                 SELECT j.job_id
                 FROM jobs j
                 FULL OUTER JOIN applications a ON j.job_id = a.job_id
@@ -194,16 +175,15 @@ def execute_join_benchmarks(connection, benchmark_records):
 
     for name, query in queries.items():
         start = time.perf_counter()
-
-        count = connection.execute(
+        rows = connection.execute(
             query, (benchmark_records,)
         ).fetchone()[0]
 
-        elapsed = time.perf_counter() - start
-
         results[name] = {
-            "result_rows": count,
-            "execution_time_seconds": round(elapsed, 6)
+            "result_rows": rows,
+            "execution_time_seconds": round(
+                time.perf_counter() - start, 6
+            )
         }
 
     return results
@@ -217,9 +197,7 @@ def run_sql_pipeline(config_path="sql_config.json"):
         config_path = base_dir / config_path
 
     if not config_path.exists():
-        raise FileNotFoundError(
-            f"Configuration file not found: {config_path}"
-        )
+        raise FileNotFoundError(f"Config not found: {config_path}")
 
     with config_path.open("r", encoding="utf-8") as file:
         config = json.load(file)
@@ -237,9 +215,7 @@ def run_sql_pipeline(config_path="sql_config.json"):
     try:
         connection.execute("PRAGMA foreign_keys = ON")
 
-        cursor = connection.cursor()
-
-        cursor.executescript("""
+        connection.executescript("""
             CREATE TABLE IF NOT EXISTS companies (
                 company_id INTEGER PRIMARY KEY,
                 company_name TEXT NOT NULL,
@@ -273,6 +249,8 @@ def run_sql_pipeline(config_path="sql_config.json"):
             ON applications(application_status);
         """)
 
+        cursor = connection.cursor()
+
         cursor.execute("DELETE FROM applications")
         cursor.execute("DELETE FROM jobs")
         cursor.execute("DELETE FROM companies")
@@ -284,12 +262,10 @@ def run_sql_pipeline(config_path="sql_config.json"):
         generate_applications(cursor, config)
 
         connection.commit()
-
         generation_time = time.perf_counter() - start
 
         benchmark_results = execute_join_benchmarks(
-            connection,
-            config["benchmark_records"]
+            connection, config["benchmark_records"]
         )
 
         report = {
