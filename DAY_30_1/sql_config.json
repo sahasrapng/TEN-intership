@@ -1,10 +1,6 @@
-
 {
-  "database": "data/job_board.db",
-  "jobs_records": 90000,
-  "applications_records": 180000,
-  "companies_records": 1000,
-  "benchmark_records": 50000,
-  "batch_size": 5000,
-  "performance_file": "data/sql_performance.json"
+  "records": 85000,
+  "input_file": "raw_jobs.csv",
+  "output_file": "processed_jobs.csv",
+  "fill_method": "mean"
 }
