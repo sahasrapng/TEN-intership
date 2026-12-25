@@ -1,3 +1,4 @@
+
 name: Level 30 - Job Board Data Cleaning
 
 on:
@@ -12,6 +13,10 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: DAY_30
 
     steps:
       - name: Checkout repository
@@ -28,16 +33,16 @@ jobs:
           pip install -r requirements.txt
           pip install pip-audit
 
-      - name: Run security audit
+      - name: Security audit
         run: pip-audit -r requirements.txt
 
-      - name: Run automated tests
+      - name: Run tests
         run: python -m pytest tests/ -v
 
       - name: Run 90,000 record pipeline
         run: python main.py
 
-      - name: Verify generated output
+      - name: Verify outputs
         run: |
           test -f data/processed_jobs.csv
           test -f data/performance.json
