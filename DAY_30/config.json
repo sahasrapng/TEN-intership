@@ -1,0 +1,14 @@
+{
+    "record_count": 90000,
+    "random_seed": 42,
+    "missing_ratio": 0.08,
+    "duplicate_ratio": 0.02,
+    "output_file": "data/processed_jobs.csv",
+    "raw_file": "data/dirty_jobs.csv",
+    "performance_file": "data/performance.json",
+    "fill_columns": [
+        "location",
+        "employment_type",
+        "remote"
+    ]
+}
