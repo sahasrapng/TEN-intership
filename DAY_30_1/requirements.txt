@@ -1,8 +1,6 @@
-pandas
-numpy
-scipy
-scikit-learn
-pytest
-beautifulsoup4
-streamlit
-matplotlib
+
+pandas>=2.2.3
+numpy>=2.2.0
+scipy>=1.15.0
+scikit-learn>=1.6.1
+pytest>=8.3.0
