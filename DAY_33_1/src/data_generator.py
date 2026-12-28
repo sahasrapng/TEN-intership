@@ -4,62 +4,108 @@ import pandas as pd
 
 
 EVENT_TYPES = [
-    "Concert", "Sports", "Comedy", "Theatre", "Festival"
+    "Music Concert",
+    "Sports",
+    "Comedy Show",
+    "Theatre",
+    "Festival",
+    "Workshop",
+    "Exhibition",
+    "Conference",
 ]
 
 CITIES = [
-    "Hyderabad", "Vizag", "Bangalore", "Chennai", "Mumbai"
+    "Hyderabad",
+    "Bangalore",
+    "Chennai",
+    "Mumbai",
+    "Delhi",
+    "Pune",
+    "Kolkata",
+    "Visakhapatnam",
 ]
 
 VENUES = [
-    "Arena", "Convention Centre", "Stadium",
-    "Auditorium", "Open Grounds"
+    "City Arena",
+    "Grand Convention Center",
+    "Open Air Stadium",
+    "Music Hall",
+    "Central Auditorium",
+    "Exhibition Ground",
+    "Sports Complex",
+    "Cultural Center",
 ]
 
 
 def generate_bookings(record_count, random_seed=42, start_id=1):
+    """
+    Generate reproducible synthetic event ticket booking records.
+
+    Args:
+        record_count: Number of records to generate.
+        random_seed: Seed for reproducible random generation.
+        start_id: Starting booking ID.
+
+    Returns:
+        pandas DataFrame containing synthetic booking records.
+    """
+
     if isinstance(record_count, bool) or not isinstance(record_count, int):
-        raise ValueError("record_count must be an integer")
+        raise TypeError("record_count must be an integer")
 
     if record_count <= 0:
-    raise ValueError("record_count must be positive")
+        raise ValueError("record_count must be positive")
 
-    
+    if isinstance(random_seed, bool) or not isinstance(random_seed, int):
+        raise TypeError("random_seed must be an integer")
+
+    if isinstance(start_id, bool) or not isinstance(start_id, int):
+        raise TypeError("start_id must be an integer")
+
+    if start_id <= 0:
+        raise ValueError("start_id must be positive")
+
     rng = np.random.default_rng(random_seed)
 
-    event_type = rng.choice(EVENT_TYPES, record_count)
-    city = rng.choice(CITIES, record_count)
-    venue = rng.choice(VENUES, record_count)
+    event_types = rng.choice(EVENT_TYPES, size=record_count)
+    cities = rng.choice(CITIES, size=record_count)
+    venues = rng.choice(VENUES, size=record_count)
 
-    ticket_price = np.round(
-        rng.uniform(200, 8000, record_count), 2
+    ticket_prices = rng.integers(
+        200, 5001, size=record_count
+    ).astype(float)
+
+    tickets_sold = rng.integers(
+        1, 501, size=record_count
     )
-    tickets_sold = rng.integers(1, 6, record_count)
 
-    revenue = np.round(ticket_price * tickets_sold, 2)
-
-    booking_date = (
+    booking_dates = (
         pd.Timestamp("2025-01-01")
         + pd.to_timedelta(
-            rng.integers(0, 365, record_count),
-            unit="D"
+            rng.integers(0, 365, size=record_count),
+            unit="D",
         )
     )
 
-    return pd.DataFrame({
+    revenue = np.round(
+        ticket_prices * tickets_sold,
+        2,
+    )
+
+    bookings = pd.DataFrame({
         "booking_id": np.arange(
-            start_id, start_id + record_count
+            start_id,
+            start_id + record_count,
+            dtype=np.int64,
         ),
-        "event_name": [
-            f"{event_type[i]} Event {i + start_id}"
-            for i in range(record_count)
-        ],
-        "event_type": event_type,
-        "city": city,
-        "venue": venue,
-        "ticket_price": ticket_price,
+        "event_type": event_types,
+        "city": cities,
+        "venue": venues,
+        "ticket_price": ticket_prices,
         "tickets_sold": tickets_sold,
-        "booking_date": booking_date,
+        "booking_date": booking_dates,
         "revenue": revenue,
-        "record_origin": "synthetic"
+        "record_origin": "synthetic",
     })
+
+    return bookings
