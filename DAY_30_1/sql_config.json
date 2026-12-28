@@ -1,9 +1,12 @@
+
 {
-  "database": "data/job_board.db",
-  "jobs_records": 90000,
-  "applications_records": 180000,
-  "companies_records": 1000,
-  "benchmark_records": 50000,
-  "batch_size": 5000,
-  "performance_file": "data/sql_performance.json"
+  "database_file": "data/job_board.db",
+  "jobs_count": 1000000,
+  "applications_count": 2000000,
+  "companies_count": 100000,
+  "benchmark_records": 90000,
+  "batch_size": 10000,
+  "random_seed": 42,
+  "performance_file": "reports/sql_performance.json",
+  "query_timeout_seconds": 120
 }
