@@ -1,5 +1,5 @@
 
-name: Event Ticket Booking Level 33 CI
+name: Job Board Level 32 CI
 
 on:
   push:
@@ -17,11 +17,11 @@ jobs:
 
       - name: Verify project files
         run: |
-          test -d DAY_33
-          test -f DAY_33/main.py
-          test -f DAY_33/config.json
-          test -f DAY_33/requirements.txt
-          test -f DAY_33/README.md
+          test -d DAY_32_1
+          test -f DAY_32_1/main.py
+          test -f DAY_32_1/app.py
+          test -f DAY_32_1/config.json
+          test -f DAY_32_1/requirements.txt
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -32,41 +32,40 @@ jobs:
         run: python -m pip install --upgrade pip
 
       - name: Install dependencies
-        working-directory: DAY_33
+        working-directory: DAY_32_1
         run: |
           pip install -r requirements.txt
           pip install pip-audit
 
       - name: Run tests
-        working-directory: DAY_33
+        working-directory: DAY_32_1
         run: python -m pytest -v
 
       - name: Compile Python files
-        working-directory: DAY_33
+        working-directory: DAY_32_1
         run: python -m compileall -q .
 
       - name: Security audit
-        working-directory: DAY_33
+        working-directory: DAY_32_1
         run: pip-audit -r requirements.txt --ignore-vuln CVE-2026-137940
 
-      - name: Run 105,000 record benchmark
-        working-directory: DAY_33
+      - name: Run 100,000 record benchmark
+        working-directory: DAY_32_1
         run: python main.py --config config.json
 
-      - name: Verify generated outputs
-        working-directory: DAY_33
+      - name: Verify outputs
+        working-directory: DAY_32_1
         run: |
-          python -c "import json; p=json.load(open('reports/performance.json')); assert p['records_processed'] == 105000; assert p['execution_time_seconds'] > 0"
-          python -c "import json; m=json.load(open('reports/model_metrics.json')); assert 'accuracy' in m"
-          test -s data/event_bookings.csv
-          test -s reports/booking_model.joblib
+          python -c "import json; p=json.load(open('reports/performance.json')); assert p['records_processed'] == 100000; assert p['execution_time_seconds'] > 0"
+          python -c "import json; m=json.load(open('reports/sales_metrics.json')); assert m['total_revenue'] > 0"
+          test -s data/job_sales.csv
 
-      - name: Upload reports and dataset
+      - name: Upload reports
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: event-ticket-booking-level33-reports
+          name: level32-job-board-reports
           path: |
-            DAY_33/reports/
-            DAY_33/data/event_bookings.csv
+            DAY_32_1/reports/
+            DAY_32_1/data/job_sales.csv
           if-no-files-found: ignore
