@@ -1,0 +1,9 @@
+{
+  "record_count": 95000,
+  "random_seed": 42,
+  "output_file": "data/job_board_engineered.csv",
+  "report_directory": "reports",
+  "performance_file": "reports/performance.json",
+  "metrics_file": "reports/model_metrics.json",
+  "test_size": 0.2
+}
