@@ -1,3 +1,4 @@
+
 name: Job Board Level 31 CI
 
 on:
@@ -16,10 +17,10 @@ jobs:
 
       - name: Verify project files
         run: |
-          test -d DAY_31
-          test -f DAY_31/main.py
-          test -f DAY_31/config.json
-          test -f DAY_31/requirements.txt
+          test -d DAY_31_1
+          test -f DAY_31_1/main.py
+          test -f DAY_31_1/config.json
+          test -f DAY_31_1/requirements.txt
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -30,29 +31,29 @@ jobs:
         run: python -m pip install --upgrade pip
 
       - name: Install dependencies
-        working-directory: DAY_31
+        working-directory: DAY_31_1
         run: |
           pip install -r requirements.txt
           pip install pip-audit
 
       - name: Run tests
-        working-directory: DAY_31
+        working-directory: DAY_31_1
         run: python -m pytest -v
 
       - name: Compile Python files
-        working-directory: DAY_31
+        working-directory: DAY_31_1
         run: python -m compileall -q .
 
       - name: Security audit
-        working-directory: DAY_31
+        working-directory: DAY_31_1
         run: pip-audit -r requirements.txt
 
       - name: Run 95,000 record benchmark
-        working-directory: DAY_31
+        working-directory: DAY_31_1
         run: python main.py --config config.json
 
       - name: Verify benchmark outputs
-        working-directory: DAY_31
+        working-directory: DAY_31_1
         run: |
           python -c "import json; p=json.load(open('reports/performance.json')); assert p['records_processed'] == 95000; assert p['execution_time_seconds'] > 0"
           python -c "import json; m=json.load(open('reports/model_metrics.json')); assert 'baseline' in m and 'engineered' in m"
@@ -64,6 +65,6 @@ jobs:
         with:
           name: level31-job-board-reports
           path: |
-            DAY_31/reports/
-            DAY_31/data/job_board_engineered.csv
+            DAY_31_1/reports/
+            DAY_31_1/data/job_board_engineered.csv
           if-no-files-found: ignore
