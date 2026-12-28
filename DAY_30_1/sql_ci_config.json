@@ -1,10 +1,12 @@
 
 {
-  "database": "data/job_board_ci.db",
-  "jobs_records": 1000,
-  "applications_records": 2000,
-  "companies_records": 100,
-  "benchmark_records": 1000,
+  "database_file": "data/job_board_ci.db",
+  "jobs_count": 1000,
+  "applications_count": 2000,
+  "companies_count": 100,
+  "benchmark_records": 900,
   "batch_size": 500,
-  "performance_file": "data/sql_ci_performance.json"
+  "random_seed": 42,
+  "performance_file": "reports/sql_ci_performance.json",
+  "query_timeout_seconds": 60
 }
