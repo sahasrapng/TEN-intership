@@ -1,0 +1,10 @@
+
+{
+  "record_count": 100000,
+  "random_seed": 42,
+  "output_file": "data/job_sales.csv",
+  "performance_file": "reports/performance.json",
+  "metrics_file": "reports/sales_metrics.json",
+  "min_records": 100,
+  "max_records": 500000
+}
