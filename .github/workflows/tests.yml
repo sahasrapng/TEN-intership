@@ -1,5 +1,5 @@
 
-name: Event Ticket Booking Level 33 CI
+name: Job Board Platform Level 30 CI
 
 on:
   push:
@@ -17,11 +17,15 @@ jobs:
 
       - name: Verify project files
         run: |
-          test -d DAY_33_1
-          test -f DAY_33_1/main.py
-          test -f DAY_33_1/config.json
-          test -f DAY_33_1/requirements.txt
-          test -f DAY_33_1/README.md
+          test -d DAY_30_1
+          test -f DAY_30_1/sql_main.py
+          test -f DAY_30_1/sql_config.json
+          test -f DAY_30_1/sql_ci_config.json
+          test -f DAY_30_1/sql_queries.sql
+          test -f DAY_30_1/requirements.txt
+          test -f DAY_30_1/src/sql_database.py
+          test -f DAY_30_1/src/sql_pipeline.py
+          test -f DAY_30_1/tests/test_sql_pipeline.py
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -32,41 +36,43 @@ jobs:
         run: python -m pip install --upgrade pip
 
       - name: Install dependencies
-        working-directory: DAY_33_1
+        working-directory: DAY_30_1
         run: |
           pip install -r requirements.txt
           pip install pip-audit
 
-      - name: Run tests
-        working-directory: DAY_33_1
-        run: python -m pytest -v
+      - name: Run existing project tests
+        working-directory: DAY_30_1
+        run: python -m pytest tests/test_project.py -v
+
+      - name: Run SQL pipeline tests
+        working-directory: DAY_30_1
+        run: python -m pytest tests/test_sql_pipeline.py -v
 
       - name: Compile Python files
-        working-directory: DAY_33_1
+        working-directory: DAY_30_1
         run: python -m compileall -q .
 
       - name: Security audit
-        working-directory: DAY_33_1
-        run: pip-audit -r requirements.txt --ignore-vuln CVE-2026-137940
+        working-directory: DAY_30_1
+        run: pip-audit -r requirements.txt
 
-      - name: Run 105,000 record benchmark
-        working-directory: DAY_33_1
-        run: python main.py --config config.json
+      - name: Run 90,000 record SQL benchmark
+        working-directory: DAY_30_1
+        run: python sql_main.py --config sql_config.json
 
-      - name: Verify outputs
-        working-directory: DAY_33_1
+      - name: Verify SQL benchmark output
+        working-directory: DAY_30_1
         run: |
-          python -c "import json; p=json.load(open('reports/performance.json')); assert p['records_processed'] == 105000; assert p['execution_time_seconds'] > 0"
-          python -c "import json; m=json.load(open('reports/data_metrics.json')); assert m['records_processed'] == 105000"
-          test -s data/event_ticket_bookings.csv
-          test -f data/scraped_event_tables.csv
+          python -c "import json; p=json.load(open('reports/sql_performance.json')); assert p['benchmark_records'] == 90000; assert p['jobs_processed'] == 1000000; assert p['applications_processed'] == 2000000; assert p['total_execution_time_seconds'] > 0"
+          python -c "import json; p=json.load(open('reports/sql_performance.json')); assert all(p['join_results'][k]['execution_time_seconds'] >= 0 for k in ['inner_join','left_join','right_join','full_outer_join','grouped_join'])"
+          test -s data/job_board.db
 
-      - name: Upload reports and datasets
+      - name: Upload SQL benchmark reports
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: event-ticket-booking-level33-reports
+          name: job-board-level30-sql-reports
           path: |
-            DAY_33_1/reports/
-            DAY_33_1/data/
+            DAY_30_1/reports/sql_performance.json
           if-no-files-found: ignore
