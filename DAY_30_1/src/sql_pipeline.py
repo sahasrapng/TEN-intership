@@ -1,298 +1,284 @@
 
 import json
-import sqlite3
 import time
+import tracemalloc
 from pathlib import Path
 
+import numpy as np
 
-def validate_config(config):
-    required = [
-        "database", "jobs_records", "applications_records",
-        "companies_records", "benchmark_records",
-        "batch_size", "performance_file"
-    ]
-
-    for key in required:
-        if key not in config:
-            raise ValueError(f"Missing configuration: {key}")
-
-    for key in required[1:6]:
-        value = config[key]
-        if isinstance(value, bool) or not isinstance(value, int) or value <= 0:
-            raise ValueError(f"{key} must be a positive integer")
-
-    if config["benchmark_records"] > config["jobs_records"]:
-        raise ValueError("Benchmark exceeds job records")
-
-    if config["benchmark_records"] > config["applications_records"]:
-        raise ValueError("Benchmark exceeds application records")
-
-    return config
+from src.sql_database import create_database
 
 
-def generate_companies(cursor, count):
-    industries = ["Technology", "Finance", "Healthcare", "Education", "Retail"]
+COMPANY_NAMES = [
+    "TechNova",
+    "DataWorks",
+    "CloudBridge",
+    "InnovateLabs",
+    "NextGen Systems",
+]
 
-    cursor.executemany(
-        """
-        INSERT INTO companies (company_id, company_name, industry)
-        VALUES (?, ?, ?)
-        """,
-        [
-            (i, f"Company {i}", industries[i % len(industries)])
-            for i in range(1, count + 1)
-        ]
-    )
+LOCATIONS = [
+    "Hyderabad",
+    "Bangalore",
+    "Chennai",
+    "Mumbai",
+    "Delhi",
+]
+
+INDUSTRIES = [
+    "Technology",
+    "Finance",
+    "Healthcare",
+    "Education",
+    "Retail",
+]
+
+JOB_TITLES = [
+    "Data Analyst",
+    "Data Scientist",
+    "Python Developer",
+    "Software Engineer",
+    "Business Analyst",
+]
+
+STATUSES = [
+    "Applied",
+    "Shortlisted",
+    "Rejected",
+    "Selected",
+]
 
 
-def generate_jobs(cursor, config):
-    titles = [
-        "Data Analyst", "Data Scientist",
-        "Python Developer", "Software Engineer",
-        "Business Analyst"
-    ]
-    locations = [
-        "Hyderabad", "Bangalore", "Chennai",
-        "Mumbai", "Delhi", "Pune"
-    ]
+def insert_in_batches(connection, query, records, batch_size):
+    cursor = connection.cursor()
 
-    batch = []
-    count = config["jobs_records"]
-    batch_size = config["batch_size"]
-
-    for job_id in range(1, count + 1):
-        company_id = ((job_id - 1) % config["companies_records"]) + 1
-
-        batch.append((
-            job_id,
-            company_id,
-            titles[job_id % len(titles)],
-            locations[job_id % len(locations)],
-            30000 + (job_id % 15) * 5000
-        ))
-
-        if len(batch) >= batch_size:
-            cursor.executemany(
-                """
-                INSERT INTO jobs
-                (job_id, company_id, job_title, location, salary)
-                VALUES (?, ?, ?, ?, ?)
-                """,
-                batch
-            )
-            batch.clear()
-
-    if batch:
+    for start in range(0, len(records), batch_size):
         cursor.executemany(
-            """
-            INSERT INTO jobs
-            (job_id, company_id, job_title, location, salary)
-            VALUES (?, ?, ?, ?, ?)
-            """,
-            batch
+            query,
+            records[start:start + batch_size],
         )
 
+    connection.commit()
 
-def generate_applications(cursor, config):
-    statuses = ["Applied", "Shortlisted", "Rejected", "Selected"]
-    batch = []
-    count = config["applications_records"]
-    jobs_count = config["jobs_records"]
-    batch_size = config["batch_size"]
 
-    for application_id in range(1, count + 1):
-        job_id = ((application_id - 1) % jobs_count) + 1
+def generate_records(config):
+    rng = np.random.default_rng(config["random_seed"])
 
-        if application_id % 100 == 0:
-            job_id = jobs_count + application_id
+    companies_count = config["companies_count"]
+    jobs_count = config["jobs_count"]
+    applications_count = config["applications_count"]
 
-        batch.append((
-            application_id,
-            job_id,
-            f"Applicant {application_id}",
-            statuses[application_id % len(statuses)]
-        ))
-
-        if len(batch) >= batch_size:
-            cursor.executemany(
-                """
-                INSERT INTO applications
-                (application_id, job_id, applicant_name, application_status)
-                VALUES (?, ?, ?, ?)
-                """,
-                batch
-            )
-            batch.clear()
-
-    if batch:
-        cursor.executemany(
-            """
-            INSERT INTO applications
-            (application_id, job_id, applicant_name, application_status)
-            VALUES (?, ?, ?, ?)
-            """,
-            batch
+    companies = [
+        (
+            i,
+            f"{rng.choice(COMPANY_NAMES)} {i}",
+            str(rng.choice(LOCATIONS)),
+            str(rng.choice(INDUSTRIES)),
         )
+        for i in range(1, companies_count + 1)
+    ]
+
+    jobs = [
+        (
+            i,
+            int(rng.integers(1, companies_count + 1)),
+            str(rng.choice(JOB_TITLES)),
+            str(rng.choice(INDUSTRIES)),
+            float(rng.integers(30000, 250001)),
+        )
+        for i in range(1, jobs_count + 1)
+    ]
+
+    applications = [
+        (
+            i,
+            int(rng.integers(1, jobs_count + 1)),
+            f"Applicant {i}",
+            str(rng.choice(STATUSES)),
+            f"2026-{int(rng.integers(1, 13)):02d}-{int(rng.integers(1, 29)):02d}",
+        )
+        for i in range(1, applications_count + 1)
+    ]
+
+    return companies, jobs, applications
 
 
 def execute_join_benchmarks(connection, benchmark_records):
     queries = {
         "inner_join": """
-            SELECT COUNT(*) FROM (
-                SELECT j.job_id
-                FROM jobs j
-                INNER JOIN applications a ON j.job_id = a.job_id
-                LIMIT ?
-            )
+            SELECT j.job_id, j.job_title, c.company_name
+            FROM jobs j
+            INNER JOIN companies c
+                ON j.company_id = c.company_id
+            LIMIT ?
         """,
         "left_join": """
-            SELECT COUNT(*) FROM (
-                SELECT j.job_id
-                FROM jobs j
-                LEFT JOIN applications a ON j.job_id = a.job_id
-                LIMIT ?
-            )
+            SELECT j.job_id, a.application_id
+            FROM jobs j
+            LEFT JOIN applications a
+                ON j.job_id = a.job_id
+            LIMIT ?
         """,
         "right_join": """
-            SELECT COUNT(*) FROM (
-                SELECT a.application_id
-                FROM applications a
-                LEFT JOIN jobs j ON a.job_id = j.job_id
-                LIMIT ?
-            )
+            SELECT c.company_id, j.job_id
+            FROM jobs j
+            RIGHT JOIN companies c
+                ON j.company_id = c.company_id
+            LIMIT ?
         """,
         "full_outer_join": """
-            SELECT COUNT(*) FROM (
-                SELECT j.job_id
-                FROM jobs j
-                FULL OUTER JOIN applications a ON j.job_id = a.job_id
-                LIMIT ?
-            )
-        """
+            SELECT j.job_id, a.application_id
+            FROM jobs j
+            FULL OUTER JOIN applications a
+                ON j.job_id = a.job_id
+            LIMIT ?
+        """,
+        "grouped_join": """
+            SELECT j.job_id, COUNT(a.application_id)
+            FROM jobs j
+            LEFT JOIN applications a
+                ON j.job_id = a.job_id
+            GROUP BY j.job_id
+            LIMIT ?
+        """,
     }
 
     results = {}
 
     for name, query in queries.items():
         start = time.perf_counter()
-        rows = connection.execute(
-            query, (benchmark_records,)
-        ).fetchone()[0]
+
+        cursor = connection.execute(
+            query,
+            (benchmark_records,),
+        )
+
+        rows = cursor.fetchall()
+
+        elapsed = time.perf_counter() - start
 
         results[name] = {
-            "result_rows": rows,
-            "execution_time_seconds": round(
-                time.perf_counter() - start, 6
-            )
+            "rows_returned": len(rows),
+            "execution_time_seconds": round(elapsed, 4),
         }
 
     return results
 
 
-def run_sql_pipeline(config_path="sql_config.json"):
-    base_dir = Path(__file__).resolve().parent.parent
-    config_path = Path(config_path)
+def run_sql_pipeline(config):
+    required = [
+        "database_file",
+        "jobs_count",
+        "applications_count",
+        "companies_count",
+        "benchmark_records",
+        "batch_size",
+        "random_seed",
+        "performance_file",
+    ]
 
-    if not config_path.is_absolute():
-        config_path = base_dir / config_path
+    for key in required:
+        if key not in config:
+            raise ValueError(f"Missing configuration: {key}")
 
-    if not config_path.exists():
-        raise FileNotFoundError(f"Config not found: {config_path}")
+    for key in [
+        "jobs_count",
+        "applications_count",
+        "companies_count",
+        "benchmark_records",
+        "batch_size",
+    ]:
+        value = config[key]
 
-    with config_path.open("r", encoding="utf-8") as file:
-        config = json.load(file)
+        if isinstance(value, bool) or not isinstance(value, int) or value <= 0:
+            raise ValueError(f"{key} must be a positive integer")
 
-    validate_config(config)
-
-    database_path = Path(config["database"])
-    if not database_path.is_absolute():
-        database_path = base_dir / database_path
-
-    database_path.parent.mkdir(parents=True, exist_ok=True)
-
-    connection = sqlite3.connect(database_path)
-
-    try:
-        connection.execute("PRAGMA foreign_keys = ON")
-
-        connection.executescript("""
-            CREATE TABLE IF NOT EXISTS companies (
-                company_id INTEGER PRIMARY KEY,
-                company_name TEXT NOT NULL,
-                industry TEXT NOT NULL
-            );
-
-            CREATE TABLE IF NOT EXISTS jobs (
-                job_id INTEGER PRIMARY KEY,
-                company_id INTEGER NOT NULL,
-                job_title TEXT NOT NULL,
-                location TEXT NOT NULL,
-                salary INTEGER NOT NULL,
-                FOREIGN KEY (company_id)
-                    REFERENCES companies(company_id)
-            );
-
-            CREATE TABLE IF NOT EXISTS applications (
-                application_id INTEGER PRIMARY KEY,
-                job_id INTEGER NOT NULL,
-                applicant_name TEXT NOT NULL,
-                application_status TEXT NOT NULL
-            );
-
-            CREATE INDEX IF NOT EXISTS idx_jobs_company
-            ON jobs(company_id);
-
-            CREATE INDEX IF NOT EXISTS idx_applications_job
-            ON applications(job_id);
-
-            CREATE INDEX IF NOT EXISTS idx_applications_status
-            ON applications(application_status);
-        """)
-
-        cursor = connection.cursor()
-
-        cursor.execute("DELETE FROM applications")
-        cursor.execute("DELETE FROM jobs")
-        cursor.execute("DELETE FROM companies")
-
-        start = time.perf_counter()
-
-        generate_companies(cursor, config["companies_records"])
-        generate_jobs(cursor, config)
-        generate_applications(cursor, config)
-
-        connection.commit()
-        generation_time = time.perf_counter() - start
-
-        benchmark_results = execute_join_benchmarks(
-            connection, config["benchmark_records"]
+    if config["benchmark_records"] > config["jobs_count"]:
+        raise ValueError(
+            "benchmark_records cannot exceed jobs_count"
         )
 
+    output_path = Path(config["performance_file"])
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+
+    total_start = time.perf_counter()
+    tracemalloc.start()
+
+    connection = None
+
+    try:
+        connection = create_database(config)
+
+        generation_start = time.perf_counter()
+
+        companies, jobs, applications = generate_records(config)
+
+        generation_time = time.perf_counter() - generation_start
+
+        insertion_start = time.perf_counter()
+
+        insert_in_batches(
+            connection,
+            "INSERT INTO companies VALUES (?, ?, ?, ?)",
+            companies,
+            config["batch_size"],
+        )
+
+        insert_in_batches(
+            connection,
+            "INSERT INTO jobs VALUES (?, ?, ?, ?, ?)",
+            jobs,
+            config["batch_size"],
+        )
+
+        insert_in_batches(
+            connection,
+            "INSERT INTO applications VALUES (?, ?, ?, ?, ?)",
+            applications,
+            config["batch_size"],
+        )
+
+        insertion_time = time.perf_counter() - insertion_start
+
+        join_start = time.perf_counter()
+
+        join_results = execute_join_benchmarks(
+            connection,
+            config["benchmark_records"],
+        )
+
+        join_time = time.perf_counter() - join_start
+
+        total_time = time.perf_counter() - total_start
+
+        current_memory, peak_memory = tracemalloc.get_traced_memory()
+
         report = {
-            "jobs_records": config["jobs_records"],
-            "applications_records": config["applications_records"],
-            "companies_records": config["companies_records"],
-            "generation_time_seconds": round(generation_time, 3),
-            "benchmark_results": benchmark_results
+            "companies_processed": config["companies_count"],
+            "jobs_processed": config["jobs_count"],
+            "applications_processed": config["applications_count"],
+            "benchmark_records": config["benchmark_records"],
+            "generation_time_seconds": round(generation_time, 4),
+            "insertion_time_seconds": round(insertion_time, 4),
+            "join_benchmark_time_seconds": round(join_time, 4),
+            "total_execution_time_seconds": round(total_time, 4),
+            "current_memory_mb": round(current_memory / 1024**2, 2),
+            "peak_memory_mb": round(peak_memory / 1024**2, 2),
+            "join_results": join_results,
         }
 
-        report_path = Path(config["performance_file"])
-        if not report_path.is_absolute():
-            report_path = base_dir / report_path
+        output_path.write_text(
+            json.dumps(report, indent=4),
+            encoding="utf-8",
+        )
 
-        report_path.parent.mkdir(parents=True, exist_ok=True)
-
-        with report_path.open("w", encoding="utf-8") as file:
-            json.dump(report, file, indent=4)
-
-        print("SQL PIPELINE COMPLETED")
-        print(f"Jobs: {config['jobs_records']:,}")
-        print(f"Applications: {config['applications_records']:,}")
-        print(f"Companies: {config['companies_records']:,}")
-        print(f"Generation time: {generation_time:.3f} seconds")
-        print(f"Report: {report_path}")
+        print(json.dumps(report, indent=4))
 
         return report
 
     finally:
-        connection.close()
+        if connection is not None:
+            connection.close()
+
+        if tracemalloc.is_tracing():
+            tracemalloc.stop()
