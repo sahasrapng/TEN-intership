@@ -1,0 +1,17 @@
+
+{
+  "record_count": 105000,
+  "random_seed": 42,
+  "target_urls": [
+    "https://en.wikipedia.org/wiki/List_of_music_festivals"
+  ],
+  "request_timeout": 15,
+  "request_delay_seconds": 1,
+  "user_agent": "EventTicketResearchBot/1.0",
+  "output_file": "data/event_ticket_bookings.csv",
+  "scraped_file": "data/scraped_event_tables.csv",
+  "performance_file": "reports/performance.json",
+  "metrics_file": "reports/data_metrics.json",
+  "min_records": 100,
+  "max_records": 500000
+}
