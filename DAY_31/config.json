@@ -1,0 +1,11 @@
+
+{
+  "record_count": 95000,
+  "random_seed": 42,
+  "output_file": "data/job_board_analytics.csv",
+  "report_directory": "reports",
+  "performance_file": "reports/performance.json",
+  "salary_min": 25000,
+  "salary_max": 250000,
+  "significance_level": 0.05
+}
