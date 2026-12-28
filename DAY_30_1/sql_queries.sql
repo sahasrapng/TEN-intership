@@ -1,56 +1,63 @@
--- 1. INNER JOIN
--- Only matching jobs and applications.
 
+-- INNER JOIN: jobs with matching companies
 SELECT
     j.job_id,
     j.job_title,
-    j.location,
+    c.company_name,
+    c.location
+FROM jobs AS j
+INNER JOIN companies AS c
+    ON j.company_id = c.company_id;
+
+-- LEFT JOIN: all jobs, including jobs without applications
+SELECT
+    j.job_id,
+    j.job_title,
     a.application_id,
-    a.applicant_name,
-    a.application_status
-FROM jobs j
-INNER JOIN applications a
+    a.status
+FROM jobs AS j
+LEFT JOIN applications AS a
+    ON j.job_id = a.job_id;
+
+-- RIGHT JOIN equivalent in SQLite
+SELECT
+    c.company_id,
+    c.company_name,
+    j.job_id,
+    j.job_title
+FROM jobs AS j
+RIGHT JOIN companies AS c
+    ON j.company_id = c.company_id;
+
+-- FULL OUTER JOIN: preserve unmatched rows from both tables
+SELECT
+    j.job_id,
+    j.job_title,
+    a.application_id,
+    a.status
+FROM jobs AS j
+FULL OUTER JOIN applications AS a
+    ON j.job_id = a.job_id;
+
+-- Aggregation: applications per job
+SELECT
+    j.job_id,
+    j.job_title,
+    COUNT(a.application_id) AS total_applications
+FROM jobs AS j
+LEFT JOIN applications AS a
     ON j.job_id = a.job_id
-WHERE a.application_id <= ?;
+GROUP BY j.job_id, j.job_title;
 
-
--- 2. LEFT OUTER JOIN
--- All jobs, including jobs without applications.
-
+-- Company-level recruitment summary
 SELECT
-    j.job_id,
-    j.job_title,
-    a.application_id,
-    a.applicant_name
-FROM jobs j
-LEFT OUTER JOIN applications a
+    c.company_id,
+    c.company_name,
+    COUNT(DISTINCT j.job_id) AS total_jobs,
+    COUNT(a.application_id) AS total_applications
+FROM companies AS c
+LEFT JOIN jobs AS j
+    ON c.company_id = j.company_id
+LEFT JOIN applications AS a
     ON j.job_id = a.job_id
-    AND a.application_id <= ?;
-
-
--- 3. RIGHT OUTER JOIN
--- All applications, including unmatched applications.
-
-SELECT
-    j.job_id,
-    j.job_title,
-    a.application_id,
-    a.applicant_name
-FROM applications a
-LEFT OUTER JOIN jobs j
-    ON a.job_id = j.job_id
-WHERE a.application_id <= ?;
-
-
--- 4. FULL OUTER JOIN
--- All jobs and applications, including unmatched records.
-
-SELECT
-    j.job_id,
-    j.job_title,
-    a.application_id,
-    a.applicant_name
-FROM jobs j
-FULL OUTER JOIN applications a
-    ON j.job_id = a.job_id
-    AND a.application_id <= ?;
+GROUP BY c.company_id, c.company_name;
