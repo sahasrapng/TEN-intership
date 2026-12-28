@@ -1,0 +1,13 @@
+{
+  "record_count": 100000,
+  "random_seed": 42,
+  "output_file": "data/segmented_customers.csv",
+  "report_directory": "reports",
+  "performance_file": "reports/performance.json",
+  "metrics_file": "reports/clustering_metrics.json",
+  "silhouette_plot": "reports/silhouette_plot.png",
+  "score_plot": "reports/silhouette_scores.png",
+  "min_clusters": 2,
+  "max_clusters": 8,
+  "silhouette_sample_size": 5000
+}
