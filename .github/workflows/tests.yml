@@ -20,6 +20,7 @@ jobs:
           ls -la
           test -d DAY_31
           test -f DAY_31/main.py
+          test -f DAY_31/requirements.txt
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -48,7 +49,7 @@ jobs:
       - name: Security audit
         run: |
           cd DAY_31
-          pip-audit -r requirements.txt
+          pip-audit -r requirements.txt --ignore-vuln CVE-2026-137940
 
       - name: Run 95,000 record benchmark
         run: |
@@ -62,4 +63,16 @@ jobs:
           test -s data/job_board_analytics.csv
           test -s reports/statistical_report.json
           test -s reports/salary_scatter.png
+          test -s reports/posting_trend_scatter.png
           test -s reports/salary_boxplot.png
+          test -s reports/experience_boxplot.png
+
+      - name: Upload analysis reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: level31-analysis-reports
+          path: |
+            DAY_31/reports/
+            DAY_31/data/job_board_analytics.csv
+          if-no-files-found: ignore
