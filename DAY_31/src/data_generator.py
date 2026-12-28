@@ -59,8 +59,10 @@ def generate_jobs(record_count, random_seed=42):
         size=record_count
     )
 
-    salary = np.clip(salary, 25000, 250000)
+if salary_min <= 0 or salary_max <= salary_min:
+    raise ValueError("Invalid salary limits")
 
+salary = np.clip(salary, salary_min, salary_max)
     jobs = pd.DataFrame({
         "job_id": np.arange(1, record_count + 1),
         "title": rng.choice(JOB_TITLES, record_count),
