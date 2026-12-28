@@ -11,39 +11,53 @@ jobs:
   test:
     runs-on: ubuntu-latest
 
-    defaults:
-      run:
-        working-directory: DAY_31_1
-
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Verify project directory
+        run: |
+          ls -la
+          test -d DAY_31
+          test -f DAY_31/main.py
 
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
 
+      - name: Upgrade pip
+        run: python -m pip install --upgrade pip
+
       - name: Install dependencies
         run: |
-          python -m pip install --upgrade pip
+          cd DAY_31
           pip install -r requirements.txt
           pip install pip-audit
 
       - name: Run tests
-        run: python -m pytest -v
+        run: |
+          cd DAY_31
+          python -m pytest -v
 
       - name: Compile Python files
-        run: python -m compileall -q .
+        run: |
+          cd DAY_31
+          python -m compileall -q .
 
       - name: Security audit
-        run: pip-audit -r requirements.txt
+        run: |
+          cd DAY_31
+          pip-audit -r requirements.txt
 
       - name: Run 95,000 record benchmark
-        run: python main.py --config config.json
+        run: |
+          cd DAY_31
+          python main.py --config config.json
 
       - name: Verify outputs
         run: |
+          cd DAY_31
           python -c "import json; d=json.load(open('reports/performance.json')); assert d['records_processed'] == 95000"
           test -s data/job_board_analytics.csv
           test -s reports/statistical_report.json
