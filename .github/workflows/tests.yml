@@ -44,7 +44,7 @@ jobs:
         working-directory: DAY_32
         run: python -m compileall -q .
 
-       - name: Security audit
+      - name: Security audit
         working-directory: DAY_32
         run: pip-audit -r requirements.txt --ignore-vuln CVE-2026-137940
 
