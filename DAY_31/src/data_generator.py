@@ -14,9 +14,18 @@ JOB_TITLES = [
     "Cloud Engineer"
 ]
 
-JOB_TYPES = ["Full-time", "Part-time", "Contract", "Internship"]
+JOB_TYPES = [
+    "Full-time",
+    "Part-time",
+    "Contract",
+    "Internship"
+]
 
-EXPERIENCE_LEVELS = ["Entry", "Mid", "Senior"]
+EXPERIENCE_LEVELS = [
+    "Entry",
+    "Mid",
+    "Senior"
+]
 
 LOCATIONS = [
     "Hyderabad",
@@ -29,12 +38,39 @@ LOCATIONS = [
 ]
 
 
-def generate_jobs(record_count, random_seed=42):
-    if not isinstance(record_count, int) or isinstance(record_count, bool):
-        raise ValueError("record_count must be an integer")
+def generate_jobs(
+    record_count,
+    random_seed=42,
+    salary_min=25000,
+    salary_max=250000
+):
+    """Generate reproducible synthetic job board records."""
 
-    if record_count <= 0:
-        raise ValueError("record_count must be positive")
+    if (
+        not isinstance(record_count, int)
+        or isinstance(record_count, bool)
+        or record_count <= 0
+    ):
+        raise ValueError(
+            "record_count must be a positive integer"
+        )
+
+    if (
+        not isinstance(random_seed, int)
+        or isinstance(random_seed, bool)
+    ):
+        raise ValueError("random_seed must be an integer")
+
+    if (
+        not isinstance(salary_min, (int, float))
+        or not isinstance(salary_max, (int, float))
+        or isinstance(salary_min, bool)
+        or isinstance(salary_max, bool)
+    ):
+        raise ValueError("Salary limits must be numeric")
+
+    if salary_min <= 0 or salary_max <= salary_min:
+        raise ValueError("Invalid salary limits")
 
     rng = np.random.default_rng(random_seed)
 
@@ -59,29 +95,53 @@ def generate_jobs(record_count, random_seed=42):
         size=record_count
     )
 
-if salary_min <= 0 or salary_max <= salary_min:
-    raise ValueError("Invalid salary limits")
+    salary = np.clip(
+        salary,
+        salary_min,
+        salary_max
+    )
 
-salary = np.clip(salary, salary_min, salary_max)
     jobs = pd.DataFrame({
         "job_id": np.arange(1, record_count + 1),
-        "title": rng.choice(JOB_TITLES, record_count),
+
+        "title": rng.choice(
+            JOB_TITLES,
+            size=record_count
+        ),
+
         "company": [
-            f"Company_{i}" for i in
-            rng.integers(1, 1501, record_count)
+            f"Company_{i}"
+            for i in rng.integers(
+                1, 1501, size=record_count
+            )
         ],
-        "location": rng.choice(LOCATIONS, record_count),
-        "job_type": rng.choice(JOB_TYPES, record_count),
+
+        "location": rng.choice(
+            LOCATIONS,
+            size=record_count
+        ),
+
+        "job_type": rng.choice(
+            JOB_TYPES,
+            size=record_count
+        ),
+
         "experience_level": experience,
+
         "salary": salary.round(2),
+
         "posted_days_ago": rng.integers(
-            0, 181, record_count
+            0, 181, size=record_count
         ),
+
         "applications": rng.poisson(
-            lam=35, size=record_count
+            lam=35,
+            size=record_count
         ),
+
         "remote": rng.choice(
-            [True, False], record_count
+            [True, False],
+            size=record_count
         )
     })
 
