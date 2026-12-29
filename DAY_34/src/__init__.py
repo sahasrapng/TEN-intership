@@ -1,2 +1,2 @@
 
-# Event Ticket Booking Platform
+# Event Ticket Booking Platform source package
