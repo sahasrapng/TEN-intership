@@ -1,0 +1,13 @@
+
+{
+  "record_count": 110000,
+  "random_seed": 42,
+  "missing_value_percentage": 8,
+  "duplicate_percentage": 3,
+  "outlier_percentage": 2,
+  "fill_strategy": "both",
+  "output_file": "data/cleaned_bookings.csv",
+  "dirty_file": "data/dirty_bookings.csv",
+  "performance_file": "reports/performance.json",
+  "statistics_file": "reports/statistics.json"
+}
