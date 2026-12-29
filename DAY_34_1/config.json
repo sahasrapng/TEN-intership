@@ -1,0 +1,13 @@
+
+{
+  "record_count": 110000,
+  "random_seed": 42,
+  "customer_ratio": 5,
+  "event_ratio": 100,
+  "payment_percentage": 90,
+  "orphan_booking_percentage": 1,
+  "orphan_payment_percentage": 1,
+  "database_file": "data/event_bookings.db",
+  "performance_file": "reports/join_performance.json",
+  "results_file": "reports/join_results.json"
+}
