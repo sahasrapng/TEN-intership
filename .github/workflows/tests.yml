@@ -1,4 +1,3 @@
-
 name: Event Ticket Booking Level 36 CI
 
 on:
@@ -36,7 +35,7 @@ jobs:
         run: |
           pytest -v
 
-      - name: Run customer segmentation
+      - name: Generate 120,000 sales records
         run: |
           python main.py
 
