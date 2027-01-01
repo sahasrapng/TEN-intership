@@ -1,0 +1,11 @@
+{
+  "record_count": 125000,
+  "movie_count": 5000,
+  "user_count": 20000,
+  "random_seed": 42,
+  "start_date": "2022-01-01",
+  "end_date": "2026-12-31",
+  "movies_file": "data/movies.csv",
+  "ratings_file": "data/ratings.csv",
+  "performance_file": "reports/performance.json"
+}
