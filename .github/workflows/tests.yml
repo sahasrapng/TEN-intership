@@ -13,7 +13,7 @@ jobs:
 
     defaults:
       run:
-        working-directory: DAY_37
+        working-directory: DAY_37_1
 
     steps:
       - name: Checkout repository
