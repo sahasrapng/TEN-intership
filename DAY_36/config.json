@@ -1,0 +1,15 @@
+{
+  "record_count": 120000,
+  "random_seed": 42,
+  "min_clusters": 2,
+  "max_clusters": 8,
+  "silhouette_sample_size": 5000,
+  "batch_size": 2048,
+  "max_iter": 100,
+  "n_init": 3,
+  "data_file": "data/customer_bookings.csv",
+  "cluster_file": "results/customer_segments.csv",
+  "silhouette_file": "results/silhouette_scores.csv",
+  "plot_file": "results/silhouette_analysis.png",
+  "performance_file": "reports/performance.json"
+}
