@@ -1,0 +1,10 @@
+{
+  "record_count": 115000,
+  "random_seed": 42,
+  "test_size": 0.2,
+  "output_file": "data/processed_bookings.csv",
+  "performance_file": "reports/performance.json",
+  "model_report": "reports/model_results.json",
+  "model_file": "reports/ticket_model.joblib",
+  "target_column": "booking_amount"
+}
