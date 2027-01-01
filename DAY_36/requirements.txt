@@ -1,0 +1,8 @@
+pandas>=2.2,<3.0
+numpy>=1.26,<3.0
+scikit-learn>=1.5,<2.0
+matplotlib>=3.9,<4.0
+pytest>=8.0
+joblib>=1.4
+pip-audit>=2.7
+setuptools>=84.1.0
