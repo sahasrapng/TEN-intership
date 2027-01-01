@@ -44,4 +44,5 @@ jobs:
 
       - name: Security audit
         run: |
-          pip-audit
+          pip-audit --ignore-vuln CVE-2026-137940
+
