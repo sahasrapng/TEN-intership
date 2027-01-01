@@ -37,4 +37,4 @@ jobs:
 
       - name: Security audit
         run: |
-          pip-audit
+          pip-audit --strict
