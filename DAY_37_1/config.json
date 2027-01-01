@@ -1,0 +1,12 @@
+{
+  "record_count": 125000,
+  "random_seed": 42,
+  "output_file": "data/movies.csv",
+  "performance_file": "reports/performance.json",
+  "scrape_enabled": false,
+  "scrape_url": "https://en.wikipedia.org/wiki/List_of_highest-grossing_films",
+  "scrape_output_dir": "data/scraped_tables",
+  "request_timeout": 15,
+  "max_scraped_rows": 5000,
+  "user_agent": "MovieRecommendationResearchBot/1.0"
+}
