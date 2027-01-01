@@ -1,5 +1,5 @@
 
-name: Event Ticket Booking CI
+name: Event Ticket Booking Feature Engineering CI
 
 on:
   push:
@@ -13,7 +13,7 @@ jobs:
 
     defaults:
       run:
-        working-directory: DAY_35
+        working-directory: DAY_35_1
 
     steps:
       - name: Checkout repository
@@ -36,13 +36,10 @@ jobs:
         run: |
           pytest -v
 
-      - name: Check Pillow dependency
+      - name: Run application
         run: |
-          python -m pip show pillow
-          python -m pip install pipdeptree
-          pipdeptree --reverse --packages pillow
+          python main.py
 
       - name: Security audit
         run: |
-          pip-audit --ignore-vuln CVE-2026-137940
-
+          pip-audit
