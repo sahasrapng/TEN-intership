@@ -1,4 +1,4 @@
-name: Event Ticket Booking Level 36 CI
+name: Movie Recommendation App Level 37 CI
 
 on:
   push:
@@ -12,7 +12,7 @@ jobs:
 
     defaults:
       run:
-        working-directory: DAY_36
+        working-directory: DAY_37
 
     steps:
       - name: Checkout repository
@@ -35,9 +35,13 @@ jobs:
         run: |
           pytest -v
 
-      - name: Generate 120,000 sales records
+      - name: Generate 125,000 rating records
         run: |
           python main.py
+
+      - name: Verify performance report
+        run: |
+          python -c "import json; d=json.load(open('reports/performance.json')); assert d['records_processed'] == 125000; print(json.dumps(d, indent=2))"
 
       - name: Security audit
         run: |
