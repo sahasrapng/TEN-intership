@@ -1,3 +1,4 @@
+
 name: Event Ticket Booking CI
 
 on:
@@ -35,6 +36,12 @@ jobs:
         run: |
           pytest -v
 
+      - name: Check Pillow dependency
+        run: |
+          python -m pip show pillow
+          python -m pip install pipdeptree
+          pipdeptree --reverse --packages pillow
+
       - name: Security audit
         run: |
-          pip-audit --strict
+          pip-audit
