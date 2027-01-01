@@ -1,0 +1,20 @@
+{
+  "record_count": 115000,
+  "random_seed": 42,
+  "output_file": "data/ticket_bookings.csv",
+  "performance_file": "reports/performance.json",
+  "analysis_report": "reports/statistical_analysis.json",
+  "plots_directory": "reports/plots",
+  "significance_level": 0.05,
+  "scatter_columns": [
+    "ticket_price",
+    "tickets_booked"
+  ],
+  "boxplot_columns": [
+    "ticket_price",
+    "booking_amount",
+    "tickets_booked"
+  ],
+  "anova_group_column": "event_category",
+  "anova_target_column": "booking_amount"
+}
