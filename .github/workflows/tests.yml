@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
     paths:
-      - "DAY_38_1/**"
+      - "DAY_38_1/**" 
       - ".github/workflows/day38.yml"
 
   pull_request:
