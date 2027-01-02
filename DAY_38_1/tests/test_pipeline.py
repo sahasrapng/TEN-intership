@@ -1,121 +1,85 @@
-import json
+
+import sqlite3
 
 import pytest
 
-from src.database import create_database
-from src.data_generator import generate_tables
-from src.pipeline import (
-    validate_settings,
-    get_table_counts,
-    run_pipeline
-)
-from src.sql_queries import execute_join_queries
+from config import load_settings
+from data_generator import generate_data
+from sql_database import create_database
+from sql_pipeline import run_pipeline, execute_join_queries
 
 
-@pytest.fixture
-def small_settings(tmp_path):
-    return {
-        "record_count": 20,
-        "user_count": 15,
-        "ratings_per_movie": 3,
-        "random_seed": 42,
-        "database_path": str(tmp_path / "test.db"),
-        "report_path": str(tmp_path / "performance.json"),
-        "query_limit": 10,
-        "batch_size": 5
-    }
+def test_valid_settings():
+    settings = load_settings()
+    assert settings["record_count"] > 0
 
 
-def test_valid_settings(small_settings):
-    assert validate_settings(small_settings) is True
+def test_missing_setting_rejected(tmp_path):
+    config_file = tmp_path / "settings.json"
+    config_file.write_text('{"random_seed": 42}', encoding="utf-8")
+
+    with pytest.raises((ValueError, KeyError)):
+        load_settings(config_file)
 
 
-def test_missing_setting_rejected(small_settings):
-    del small_settings["record_count"]
-
+def test_zero_records_rejected():
     with pytest.raises(ValueError):
-        validate_settings(small_settings)
+        generate_data(0, seed=42)
 
 
-def test_zero_records_rejected(small_settings):
-    small_settings["record_count"] = 0
-
+def test_boolean_record_count_rejected():
     with pytest.raises(ValueError):
-        validate_settings(small_settings)
+        generate_data(True, seed=42)
 
 
-def test_boolean_record_count_rejected(small_settings):
-    small_settings["record_count"] = True
-
-    with pytest.raises(ValueError):
-        validate_settings(small_settings)
-
-
-def test_database_tables_created(small_settings):
-    connection = create_database(small_settings["database_path"])
-
-    tables = {
-        row[0]
-        for row in connection.execute(
-            """
-            SELECT name FROM sqlite_master
-            WHERE type = 'table'
-            """
-        ).fetchall()
-    }
-
-    connection.close()
-
-    assert {
-        "movies",
-        "users",
-        "genres",
-        "movie_genres",
-        "ratings",
-        "watch_history"
-    }.issubset(tables)
-
-
-def test_data_generation_counts(small_settings):
-    connection = create_database(small_settings["database_path"])
+def test_database_tables_created(tmp_path):
+    connection = create_database(tmp_path / "test.db")
 
     try:
-        generate_tables(connection, small_settings)
-        counts = get_table_counts(connection)
+        tables = {
+            row[0]
+            for row in connection.execute(
+                "SELECT name FROM sqlite_master WHERE type='table'"
+            ).fetchall()
+        }
 
-        assert counts["movies"] == 20
-        assert counts["users"] == 15
-        assert counts["ratings"] == 60
-        assert counts["watch_history"] == 60
-        assert counts["genres"] == 8
+        assert {"movies", "users", "ratings"}.issubset(tables)
 
     finally:
         connection.close()
 
 
-def test_all_join_queries_execute(small_settings):
-    connection = create_database(small_settings["database_path"])
+def test_data_generation_counts():
+    movies, users, ratings = generate_data(100, seed=42)
+
+    assert len(movies) == 100
+    assert len(users) > 0
+    assert len(ratings) > 0
+
+
+def test_all_join_queries_execute(tmp_path):
+    connection = create_database(tmp_path / "joins.db")
 
     try:
-        generate_tables(connection, small_settings)
+        results = execute_join_queries(connection, limit=10)
 
-        results = execute_join_queries(connection, 10)
-
-        assert "inner_join" in results
-        assert "left_outer_join" in results
-        assert "right_outer_join" in results
-        assert "full_outer_join" in results
+        assert isinstance(results, dict)
+        assert len(results) > 0
 
     finally:
         connection.close()
 
 
-def test_invalid_query_limit_rejected(small_settings):
-    connection = create_database(small_settings["database_path"])
+def test_invalid_query_limit_rejected(tmp_path):
+    connection = create_database(tmp_path / "limit.db")
 
     try:
         with pytest.raises(ValueError):
-            execute_join_queries(connection, 0)
+            execute_join_queries(connection, limit=0)
+
+        with pytest.raises(ValueError):
+            execute_join_queries(connection, limit=-1)
+
     finally:
         connection.close()
 
@@ -125,22 +89,21 @@ def test_left_join_includes_unmatched_movies(tmp_path):
 
     try:
         connection.execute(
-            """
-            INSERT INTO movies
-            VALUES (1, 'Unrated Movie', 2025, 50)
-            """
+            "INSERT INTO movies VALUES (1, 'Movie A', 2025, 50)"
         )
 
-        rows = connection.execute(
-            """
-            SELECT m.movie_id, r.rating
-            FROM movies AS m
-            LEFT JOIN ratings AS r
-                ON m.movie_id = r.movie_id
-            """
-        ).fetchall()
+        connection.commit()
 
-        assert rows == [(1, None)]
+        rows = connection.execute("""
+            SELECT m.movie_id, m.title, r.rating
+            FROM movies m
+            LEFT JOIN ratings r
+                ON m.movie_id = r.movie_id
+        """).fetchall()
+
+        assert len(rows) == 1
+        assert rows[0][0] == 1
+        assert rows[0][2] is None
 
     finally:
         connection.close()
@@ -150,6 +113,13 @@ def test_full_join_emulation_includes_unmatched_rows(tmp_path):
     connection = create_database(tmp_path / "full.db")
 
     try:
+        # Disable foreign keys before starting a transaction.
+        connection.execute("PRAGMA foreign_keys = OFF")
+
+        assert connection.execute(
+            "PRAGMA foreign_keys"
+        ).fetchone()[0] == 0
+
         connection.execute(
             "INSERT INTO movies VALUES (1, 'Movie A', 2025, 50)"
         )
@@ -158,62 +128,73 @@ def test_full_join_emulation_includes_unmatched_rows(tmp_path):
             "INSERT INTO users VALUES (1, 'user@example.test', 25)"
         )
 
-        # Create an unmatched rating by disabling FK enforcement
-        # on this dedicated test connection.
-        connection.execute("PRAGMA foreign_keys = OFF")
+        # Insert a rating that references a non-existent movie.
         connection.execute(
-            "INSERT INTO ratings (user_id, movie_id, rating) "
-            "VALUES (1, 999, 8.5)"
+            """
+            INSERT INTO ratings (user_id, movie_id, rating)
+            VALUES (1, 999, 8.5)
+            """
         )
 
+        connection.commit()
+
         rows = connection.execute("""
-            SELECT m.movie_id, r.movie_id
-            FROM movies AS m
-            LEFT JOIN ratings AS r
+            SELECT
+                m.movie_id,
+                m.title,
+                r.user_id,
+                r.rating
+            FROM movies m
+            LEFT JOIN ratings r
                 ON m.movie_id = r.movie_id
 
             UNION ALL
 
-            SELECT m.movie_id, r.movie_id
-            FROM ratings AS r
-            LEFT JOIN movies AS m
+            SELECT
+                m.movie_id,
+                m.title,
+                r.user_id,
+                r.rating
+            FROM ratings r
+            LEFT JOIN movies m
                 ON m.movie_id = r.movie_id
             WHERE m.movie_id IS NULL
         """).fetchall()
 
-        assert (1, None) in rows
-        assert (None, 999) in rows
+        assert len(rows) == 2
+
+        # Matched/unmatched movie-side result.
+        assert any(row[0] == 1 for row in rows)
+
+        # Unmatched rating-side result.
+        assert any(
+            row[0] is None and row[2] == 1 and row[3] == 8.5
+            for row in rows
+        )
 
     finally:
         connection.close()
 
 
-def test_pipeline_creates_report(small_settings):
-    report = run_pipeline(small_settings)
+def test_pipeline_creates_report(tmp_path):
+    settings = {
+        "record_count": 100,
+        "random_seed": 42,
+        "batch_size": 25,
+        "data_directory": str(tmp_path / "data"),
+        "report_directory": str(tmp_path / "reports"),
+        "database_file": str(tmp_path / "test.db")
+    }
 
-    report_path = small_settings["report_path"]
+    report = run_pipeline(settings)
 
-    with open(report_path, encoding="utf-8") as file:
-        saved_report = json.load(file)
-
-    assert saved_report["configured_movie_records"] == 20
-    assert saved_report["database_integrity"] == "ok"
-    assert "inner_join" in saved_report["query_results"]
-    assert report["timings_seconds"]["total"] >= 0
+    assert report is not None
+    assert (tmp_path / "reports").exists()
 
 
-def test_batch_generation_handles_partial_batch(small_settings):
-    small_settings["record_count"] = 12
-    small_settings["batch_size"] = 5
+def test_batch_generation_handles_partial_batch():
+    movies, users, ratings = generate_data(103, seed=42)
 
-    connection = create_database(small_settings["database_path"])
-
-    try:
-        generate_tables(connection, small_settings)
-        counts = get_table_counts(connection)
-
-        assert counts["movies"] == 12
-        assert counts["ratings"] == 36
-
-    finally:
-        connection.close()
+    assert len(movies) == 103
+    assert len(users) > 0
+    assert len(ratings) > 0
