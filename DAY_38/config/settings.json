@@ -1,0 +1,9 @@
+{
+  "record_count": 130000,
+  "random_seed": 42,
+  "missing_rate": 0.08,
+  "duplicate_rate": 0.02,
+  "output_directory": "data",
+  "report_directory": "reports",
+  "fill_strategy": "both"
+}
