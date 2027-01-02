@@ -1,10 +1,9 @@
+
 {
-  "record_count": 130000,
-  "user_count": 130000,
-  "ratings_per_movie": 10,
-  "random_seed": 42,
-  "database_path": "data/movie_recommendation.db",
-  "report_path": "reports/performance.json",
-  "query_limit": 1000,
-  "batch_size": 10000
+    "record_count": 130000,
+    "user_count": 10000,
+    "ratings_per_movie": 5,
+    "random_seed": 42,
+    "batch_size": 5000,
+    "query_limit": 100
 }
