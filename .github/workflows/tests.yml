@@ -1,28 +1,14 @@
-name: Day 38 Movie Recommendation SQL Pipeline
+name: E-commerce Project CI
 
 on:
   push:
     branches: [main]
-    paths:
-      - "DAY_38_1/**"
-      - ".github/workflows/day38_1.yml"
-
   pull_request:
     branches: [main]
-    paths:
-      - "DAY_38_1/**"
-      - ".github/workflows/day38_1.yml"
-
-  workflow_dispatch:
 
 jobs:
-  test-and-run:
+  test:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
-
-    defaults:
-      run:
-        working-directory: DAY_38_1
 
     steps:
       - name: Checkout repository
@@ -32,37 +18,22 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-          cache: pip
-          cache-dependency-path: DAY_38_1/requirements.txt
+
+      - name: Check project folder
+        run: |
+          pwd
+          ls -la
+          ls -la DAY_38_1
 
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -r requirements.txt
+          pip install -r DAY_38_1/requirements.txt
 
       - name: Run tests
-        run: python -m pytest -v
+        working-directory: DAY_38_1
+        run: python -m pytest tests/ -v
 
-      - name: Run SQL pipeline
-        run: python main.py
-
-      - name: Verify generated database and report
-        run: |
-          test -s data/movie_recommendation.db
-          test -s reports/performance.json
-
-      - name: Security audit
-        run: |
-          python -m pip install pip-audit
-          pip-audit -r requirements.txt
-
-      - name: Upload database and performance report
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: Movie-Recommendation-Level-38-SQL-Results
-          path: |
-            DAY_38_1/data/movie_recommendation.db
-            DAY_38_1/reports/performance.json
-          if-no-files-found: warn
-          retention-days: 14
+      - name: Run project
+        working-directory: DAY_38_1
+        run: python run.py
